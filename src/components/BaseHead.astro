@@ -45,6 +45,7 @@ const socialImage = new URL(image || '/og-image.jpg', Astro.site);
 <meta name="title" content={fullTitle} />
 <meta name="description" content={description} />
 <link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="alternate" type="application/rss+xml" title={`${SITE.name} — Field Notes & Projects`} href="/rss.xml" />
 
 {/* Open Graph / Facebook */}
 <meta property="og:type" content={type === 'article' ? 'article' : 'website'} />

@@ -45,6 +45,10 @@ All commands are run from the root of the project, from a terminal:
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
 
+## 🖼️ Hero photo
+
+The homepage hero shows a small square photo plate (`src/assets/photo.jpg`, a 1200×1200 source) to the right of the name on desktop and above it on mobile. Replace that file with your own image, or update the import in `src/pages/index.astro` if the filename changes. Keep it square; Astro generates the served sizes at build time, and the backdrop is cropped with `object-cover`.
+
 ## 🗺️ Future features
 
 Ideas for the site, inspired by [rachelchen.tech](https://www.rachelchen.tech/). Borrowing structure and voice, not visuals. In priority order:

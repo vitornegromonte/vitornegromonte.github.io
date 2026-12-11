@@ -52,10 +52,12 @@
   --ease-smooth: cubic-bezier(0.33, 1, 0.68, 1);
 
   /* One timing system for every hover and press. Color and opacity fades use
-     --duration-fast; movement (lines, arrows, menus, press) uses --duration-move.
+     --transition-duration-fast; movement (lines, arrows, menus, press) uses
+     --transition-duration-move. Buttons use --transition-duration-press.
      --default-transition-duration sets the default for transition-colors etc. */
-  --duration-fast: 300ms;
-  --duration-move: 400ms;
+  --transition-duration-fast: 300ms;
+  --transition-duration-move: 400ms;
+  --transition-duration-press: 150ms;
   --default-transition-duration: 300ms;
 }
 
@@ -139,8 +141,8 @@
   text-underline-offset: 4px;
   text-decoration-color: transparent;
   transition:
-    text-decoration-color var(--duration-move) var(--ease-smooth),
-    color var(--duration-fast) ease;
+    text-decoration-color var(--transition-duration-move) var(--ease-smooth),
+    color var(--transition-duration-fast) ease;
 }
 .link-draw:focus-visible,
 .link-draw[aria-current='page'] {
@@ -173,8 +175,8 @@
   .prose a:not(.link-draw),
   .note-page a:not(.link-draw, .heading-anchor) {
     transition:
-      background-size var(--duration-move) var(--ease-smooth),
-      color var(--duration-fast) ease;
+      background-size var(--transition-duration-move) var(--ease-smooth),
+      color var(--transition-duration-fast) ease;
   }
 }
 @media (hover: hover) {
@@ -374,12 +376,15 @@ pre + figcaption,
   margin-bottom: 1.5rem;
 }
 
-/* Scroll edge effect — soft depth only while content scrolls under the
-   floating header, instead of a hard divider line. */
-header {
-  transition: box-shadow 200ms ease;
+/* Scroll edge effect — the bar has no visible edge at rest; once content
+   scrolls under it, the hairline border and a soft shadow appear. */
+[data-nav-bar] {
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
 }
-header[data-scrolled] {
+header[data-scrolled] [data-nav-bar] {
+  border-color: var(--line);
   box-shadow: 0 8px 24px -16px rgb(20 20 19 / 0.35);
 }
 
@@ -390,9 +395,9 @@ header details::details-content {
   transform: scale(0.98) translateY(-4px);
   transform-origin: top right;
   transition:
-    content-visibility var(--duration-fast) allow-discrete,
-    opacity var(--duration-fast) ease,
-    transform var(--duration-move) var(--ease-out);
+    content-visibility var(--transition-duration-fast) allow-discrete,
+    opacity var(--transition-duration-fast) ease,
+    transform var(--transition-duration-move) var(--ease-out);
 }
 header details[open]::details-content {
   opacity: 1;
@@ -402,22 +407,22 @@ header details[open]::details-content {
   header details::details-content {
     transform: none;
     transition:
-      content-visibility var(--duration-fast) allow-discrete,
-      opacity var(--duration-fast) ease;
+      content-visibility var(--transition-duration-fast) allow-discrete,
+      opacity var(--transition-duration-fast) ease;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  header {
+  [data-nav-bar] {
     background-color: var(--paper);
     backdrop-filter: none;
   }
 }
 @media (prefers-contrast: more) {
-  header {
+  [data-nav-bar] {
     background-color: var(--paper);
     backdrop-filter: none;
-    border-bottom: 1px solid var(--line);
+    border-color: var(--ink-muted);
   }
 }
 

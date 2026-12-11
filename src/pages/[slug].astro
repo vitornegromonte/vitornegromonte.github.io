@@ -24,10 +24,15 @@ interface Props {
 }
 
 const { entry, prev, next } = Astro.props;
-const { title, summary, date, tags, url, repo, category, abstract, problem, approach, results } = entry.data;
+const { title, summary, role, date, tags, url, repo, category, abstract, problem, approach, results } =
+  entry.data;
 const { Content } = await render(entry);
 
 const year = date.getUTCFullYear();
+// One button when the public URL and the repository point at the same place.
+const projectUrl = url?.toString();
+const repoUrl = repo?.toString();
+const repoDuplicate = Boolean(projectUrl && repoUrl && projectUrl === repoUrl);
 ---
 
 <BaseLayout title={title} description={summary} type="creative-work" tags={tags}>
@@ -37,21 +42,20 @@ const year = date.getUTCFullYear();
     </a>
 
     <div class="mt-8">
-      <div class="min-w-0 flex-1">
-        <h1 class="font-display text-ink text-3xl leading-[1.08] text-balance sm:text-4xl">
-          {title}
-        </h1>
+      <h1 class="font-display text-ink text-3xl leading-[1.08] text-balance sm:text-4xl">
+        {title}
+      </h1>
 
-        {abstract && abstract !== summary && (
-          <p class="text-ink-soft mt-6 max-w-xl text-lg leading-relaxed">{abstract}</p>
-        )}
+      {abstract && abstract !== summary && (
+        <p class="text-ink-soft mt-6 max-w-xl text-lg leading-relaxed">{abstract}</p>
+      )}
 
-        {/* Same quiet meta line as the project cards (WorkRow): year · category · stack. */}
-        <p class="text-ink-muted mt-4 text-sm leading-relaxed">
-          {year}{category ? ` · ${category}` : ''}{tags.length > 0 ? ` · ${tags.join(', ')}` : ''}
-        </p>
-      </div>
+      <p class="text-ink-soft mt-4 text-sm leading-relaxed">{role}</p>
 
+      {/* Same quiet meta line as the project cards (WorkRow): year · category · stack. */}
+      <p class="text-ink-muted mt-1 text-sm leading-relaxed">
+        {year}{category ? ` · ${category}` : ''}{tags.length > 0 ? ` · ${tags.join(', ')}` : ''}
+      </p>
     </div>
 
     {/* Optional detail sections live in the same prose flow as the body, so
@@ -86,15 +90,13 @@ const year = date.getUTCFullYear();
     </div>
 
     <div class="mt-10 flex flex-wrap gap-3">
-      {url && (
-        <Button href={url.toString()} variant="solid">
-          Visit live →
+      {projectUrl && (
+        <Button href={projectUrl} variant="solid">
+          {repoDuplicate ? 'Open repository →' : 'Visit live →'}
         </Button>
       )}
-      {repo && (
-        <Button href={repo.toString()} variant="ghost">
-          View source
-        </Button>
+      {repoUrl && !repoDuplicate && (
+        <Button href={repoUrl} variant="ghost">View source</Button>
       )}
     </div>
 

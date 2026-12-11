@@ -182,8 +182,8 @@ figure figcaption {
   align-items: center;
   justify-content: center;
   transition:
-    color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
+    color var(--transition-duration-fast) ease,
+    border-color var(--transition-duration-fast) ease;
 }
 .toc-toggle:hover {
   color: var(--signal-ink);
@@ -208,8 +208,8 @@ figure figcaption {
   cursor: pointer;
   list-style: none;
   transition:
-    color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
+    color var(--transition-duration-fast) ease,
+    border-color var(--transition-duration-fast) ease;
 }
 .toc-menu-btn::-webkit-details-marker {
   display: none;
@@ -226,8 +226,8 @@ figure figcaption {
   border-left: 2px solid transparent;
   padding: 0.15rem 0 0.15rem 0.75rem;
   transition:
-    color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
+    color var(--transition-duration-fast) ease,
+    border-color var(--transition-duration-fast) ease;
 }
 .toc-link:hover {
   color: var(--signal-ink);
@@ -347,7 +347,7 @@ a.fig-ref {
   font-weight: 400;
   text-decoration: none;
   opacity: 0;
-  transition: opacity var(--duration-fast) ease;
+  transition: opacity var(--transition-duration-fast) ease;
 }
 .note-page :where(h2, h3):hover .heading-anchor,
 .note-page .heading-anchor:focus-visible {
