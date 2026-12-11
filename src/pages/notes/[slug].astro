@@ -15,7 +15,7 @@ export async function getStaticPaths() {
     title: note.data.title,
     summary: note.data.summary,
   });
-  const notes = sortNotes(await getCollection('notes'));
+  const notes = sortNotes(await getCollection('notes', ({ data }) => !data.draft));
   const byId = new Map(notes.map((note) => [note.id, note]));
   return notes.map((note) => {
     // Standalone notes have no series: no shelf, no previous or next.

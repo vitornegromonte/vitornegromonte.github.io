@@ -6,7 +6,7 @@ import Library, { type LibraryBook } from '@/components/Library.astro';
 import { sortNotes, shelfOf, isSeries, toneOf, UNSHELVED_TONE, CATEGORY_TONES } from '@/lib/sort-notes';
 
 // Notes come back in reading order (shelf, then position within the shelf).
-const notes = sortNotes(await getCollection('notes'));
+const notes = sortNotes(await getCollection('notes', ({ data }) => !data.draft));
 // Series notes sit on shelves; standalone notes have no shelf and no heading.
 const series = notes.filter(isSeries);
 const standalone = notes.filter((note) => !isSeries(note));
@@ -59,23 +59,35 @@ const libraryRows = [
 // Wider spines for longer notes, so the title has room to read.
 const spineWidth = (minutes: number) => Math.round(Math.min(62, Math.max(40, 28 + minutes * 1.1)));
 // Every note as a book: spine width from reading time, and its place within its group.
-const libraryBooks: LibraryBook[] = libraryRows.flatMap((row) =>
-  row.notes.map((note, i) => ({
-    id: note.id,
-    title: note.data.title,
-    summary: note.data.summary ?? '',
-    group: row.name,
-    tone: row.tone,
-    thickness: spineWidth(minutesOf(note.body)),
-    // Longer notes stand taller: 216px for a short read, up to the shelf's 288px.
-    height: Math.round(Math.min(288, Math.max(216, 196 + minutesOf(note.body) * 2.6))),
-    meta: `${note.data.lang.toUpperCase()} · ${minutesOf(note.body)} min`,
-    href: `/notes/${note.id}/`,
-    lang: note.data.lang.toUpperCase(),
-    search: searchText(note),
-    number: String(i + 1).padStart(2, '0'),
-  })),
+// Notebooks (kind: "notebook") lie flat at the end of the shelf, on the board, after the books.
+const NOTEBOOK_WIDTH = 124;
+const NOTEBOOK_HEIGHT = 84;
+const libraryEntries = libraryRows.flatMap((row) =>
+  row.notes.map((note, i) => {
+    const notebook = note.data.kind === 'notebook';
+    const minutes = minutesOf(note.body);
+    return {
+      id: note.id,
+      kind: notebook ? ('notebook' as const) : ('book' as const),
+      title: note.data.title,
+      summary: note.data.summary ?? '',
+      group: row.name,
+      tone: row.tone,
+      thickness: notebook ? NOTEBOOK_WIDTH : spineWidth(minutes),
+      // Longer notes stand taller: 216px for a short read, up to the shelf's 288px.
+      height: notebook ? NOTEBOOK_HEIGHT : Math.round(Math.min(288, Math.max(216, 196 + minutes * 2.6))),
+      meta: `${note.data.lang.toUpperCase()} · ${minutes} min`,
+      href: `/notes/${note.id}/`,
+      lang: note.data.lang.toUpperCase(),
+      search: searchText(note),
+      number: String(i + 1).padStart(2, '0'),
+    };
+  }),
 );
+const libraryBooks: LibraryBook[] = [
+  ...libraryEntries.filter((entry) => entry.kind === 'book'),
+  ...libraryEntries.filter((entry) => entry.kind === 'notebook'),
+];
 
 // Network layout: one column per shelf, one row per note in reading order.
 // Sized so three shelves fit the 720px content column without scrolling.

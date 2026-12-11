@@ -12,6 +12,8 @@ export interface LibraryBook {
   group: string;
   tone: string;
   thickness: number;
+  /** "book" stands upright; "notebook" lies flat on the board at the end of the shelf. */
+  kind: 'book' | 'notebook';
   /** Book height in px, at most HEIGHT. Books stand on the same base. */
   height: number;
   meta: string;
@@ -28,6 +30,8 @@ interface Props {
 const { books } = Astro.props;
 const HEIGHT = 288;
 const coverOf = (height: number) => Math.round(height * 0.68);
+// A notebook has no turning cover: its "cover" is its full width, so opening it changes nothing.
+const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickness : coverOf(book.height));
 ---
 
 <div class="library" data-library data-height={HEIGHT}>
@@ -38,19 +42,20 @@ const coverOf = (height: number) => Math.round(height * 0.68);
       <ul class="library-row" data-row aria-label="Library">
         {books.map((book) => (
           <li
-            class="book"
+            class={book.kind === 'notebook' ? 'book notebook' : 'book'}
+            data-kind={book.kind}
             data-library-item
             data-lang={book.lang}
             data-search={book.search}
             data-thickness={book.thickness}
-            data-cover={coverOf(book.height)}
+            data-cover={coverFor(book)}
             data-group={book.group}
             data-tone={book.tone}
             data-title={book.title}
             data-summary={book.summary}
             data-meta={book.meta}
             data-href={book.href}
-            style={`--t: ${book.thickness}px; --h: ${book.height}px; --cover: ${coverOf(book.height)}px; --tone: ${book.tone}; top: ${HEIGHT - book.height}px;`}
+            style={`--t: ${book.thickness}px; --h: ${book.height}px; --cover: ${coverFor(book)}px; --tone: ${book.tone}; top: ${HEIGHT - book.height}px;`}
           >
             <div class="book-pull">
               <span class="book-shadow" aria-hidden="true"></span>
@@ -75,6 +80,15 @@ const coverOf = (height: number) => Math.round(height * 0.68);
                   </div>
                 </div>
               </div>
+            </div>
+            {/* A notebook lies flat: one block, its title and footer printed on its cover. */}
+            <div class="notebook-body" aria-hidden="true">
+              <span class="notebook-pages"></span>
+              <span class="notebook-stitch" aria-hidden="true"></span>
+              <span class="notebook-staple" data-pos="upper"></span>
+              <span class="notebook-staple" data-pos="lower"></span>
+              <span class="notebook-title">{book.title}</span>
+              <span class="notebook-foot">{book.meta}</span>
             </div>
             <button
               type="button"
@@ -270,18 +284,18 @@ const coverOf = (height: number) => Math.round(height * 0.68);
     height: var(--h);
     overflow: hidden;
     color: var(--ink);
-    background: var(--paper);
-    border: 1px solid var(--line);
+    background: var(--tone);
+    border: 1px solid rgba(20, 20, 19, 0.16);
     border-left: 0;
     border-radius: 0 6px 6px 0;
     text-align: left;
     transform-origin: 0 50%;
     transform: translateX(var(--t)) rotateY(90deg);
   }
+  /* One colour, like a colour edition of a pocket notebook: the whole cover is the group's tone. */
   .cover-head {
     flex: 0 0 34%;
     padding: 0.9rem 1rem 0 1.25rem;
-    background: var(--tone);
     color: var(--ink);
   }
   .cover-group {
@@ -315,9 +329,95 @@ const coverOf = (height: number) => Math.round(height * 0.68);
     flex: 0 0 auto;
     margin: 0 1rem 0.85rem 1.25rem;
     padding-top: 0.6rem;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid rgba(20, 20, 19, 0.2);
     font-size: 0.72rem;
-    color: var(--ink-muted);
+    color: var(--ink-soft);
+  }
+
+  /* A notebook: a flat block on the board, with its page edge on the right. */
+  .notebook-body {
+    display: none;
+  }
+  .notebook {
+    z-index: 1;
+  }
+  .notebook .book-pull {
+    display: none;
+  }
+  .notebook .notebook-body {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.85rem 1rem 0.55rem 1.5rem;
+    background: var(--tone);
+    color: var(--ink);
+    border-radius: 2px 4px 4px 2px;
+    border: 1px solid rgba(20, 20, 19, 0.16);
+    overflow: hidden;
+    transition: transform 0.4s var(--ease-out);
+  }
+  /* The block of pages along the top edge: paper with ruled lines, as a pocket notebook shows it. */
+  .notebook-pages {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 7px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(20, 20, 19, 0.14) 2px 3px);
+    border-bottom: 1px solid rgba(20, 20, 19, 0.2);
+  }
+  /* The binding: a darker band down the spine edge, where a notebook is folded and stitched. */
+  .notebook .notebook-body::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 7px;
+    background: color-mix(in srgb, var(--tone) 74%, #141413);
+  }
+  /* Saddle stitch: a dashed thread down the binding, with two staples through the fold. */
+  .notebook-stitch {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    border-left: 1px dashed rgba(250, 246, 239, 0.6);
+  }
+  .notebook-staple {
+    position: absolute;
+    left: 0;
+    width: 7px;
+    height: 2px;
+    background: rgba(250, 246, 239, 0.85);
+    box-shadow: 0 0 0 0.5px rgba(20, 20, 19, 0.25);
+  }
+  .notebook-staple[data-pos='upper'] {
+    top: 30%;
+  }
+  .notebook-staple[data-pos='lower'] {
+    top: 66%;
+  }
+  .notebook.is-lifted .notebook-body {
+    transform: translateY(-6px);
+  }
+  /* A narrow pad: the title wraps onto up to two lines rather than being cut short. */
+  .notebook-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-family: var(--ff-display);
+    font-size: 0.86rem;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+  .notebook-foot {
+    font-size: 0.7rem;
+    color: var(--ink-soft);
   }
   /* The cover's spine edge: a solid band in the group's colour. */
   .cover-hinge {
@@ -326,7 +426,7 @@ const coverOf = (height: number) => Math.round(height * 0.68);
     bottom: 0;
     left: 0;
     width: 6px;
-    background: var(--tone);
+    background: color-mix(in srgb, var(--tone) 80%, #141413);
     pointer-events: none;
   }
 

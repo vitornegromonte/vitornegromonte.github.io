@@ -24,7 +24,7 @@ const publications = (await getCollection('publications')).sort((a, b) =>
 );
 const topPublications = publications.slice(0, 3);
 
-const notes = sortNotes(await getCollection('notes'));
+const notes = sortNotes(await getCollection('notes', ({ data }) => !data.draft));
 const topNotes = notes.slice(0, 3);
 
 const [leadWork, ...moreWork] = selected;

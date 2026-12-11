@@ -59,6 +59,10 @@ const notes = defineCollection({
     shelf: z.string().optional(),
     // Position within the shelf, 1 = read first. Unnumbered notes follow the numbered ones.
     order: z.number().int().positive().optional(),
+    // "book" (default) stands upright on the shelf; "notebook" lies flat on the board at the end.
+    kind: z.enum(['book', 'notebook']).default('book'),
+    // Drafts are kept off the site: they are not built, listed, or put in the feed.
+    draft: z.boolean().default(false),
     // For standalone notes (no shelf): groups them in the Library view, e.g. "NLP".
     category: z.string().optional(),
     // Ids of the notes this one builds on; drawn as edges in the network view.
