@@ -3,6 +3,7 @@ title: "Differentiable Programming and Optimization"
 keyword: "Autodiff"
 topic: "Backpropagation, Autograd, Optimizers"
 lang: "EN"
+updated: "2026-11-23"
 summary: "A hands-on guide to reverse-mode automatic differentiation, backpropagation, and the optimizers that train neural networks."
 ---
 

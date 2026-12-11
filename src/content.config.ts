@@ -37,7 +37,8 @@ const publications = defineCollection({
     venue: z.string(),
     venueDetails: z.string().optional(),
     pdfUrl: z.url().optional(),
-    citeUrl: z.url().optional(),
+    // Blank until the link is known; a blank value renders no Cite link.
+    citeUrl: z.union([z.url(), z.literal('')]).optional(),
     codeUrl: z.url().optional(),
     summary: z.string().optional(),
   }),
@@ -54,6 +55,10 @@ const notes = defineCollection({
     lang: z.string(),
     keyword: z.string().optional(),
     summary: z.string().optional(),
+    // Optional "last revised" date: sets the note's order and its RSS pubDate.
+    updated: z.coerce.date().optional(),
+    // Byline for print. Defaults to the site name when omitted.
+    authors: z.array(z.string()).optional(),
   }),
 });
 

@@ -3,6 +3,7 @@ title: "Generalization and Regularization"
 keyword: "Generalization"
 topic: "Bias-Variance, Double Descent, L2, Dropout, BatchNorm, Early Stopping"
 lang: "EN"
+updated: "2026-11-23"
 summary: "An introduction to generalization, bias-variance tradeoffs, double descent, and the regularization methods used in modern machine learning."
 ---
 

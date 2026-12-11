@@ -15,7 +15,7 @@ const year = date.getUTCFullYear();
 <a
   href={`/${entry.id}`}
   data-category={category ?? ''}
-  class="group grid grid-cols-[1fr_auto] items-start gap-5 py-6 transition-colors sm:gap-6"
+  class="group relative grid grid-cols-[1fr_auto] items-start gap-5 py-6 transition-colors sm:gap-6 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-signal after:transition-transform after:duration-move after:ease-smooth after:content-[''] motion-safe:pointer-fine:group-hover:after:scale-x-100"
 >
   <span class="min-w-0">
     <span class="text-ink-muted block text-sm">
@@ -30,7 +30,7 @@ const year = date.getUTCFullYear();
   <span class="flex items-center pt-1">
     <span
       aria-hidden="true"
-      class="text-ink-muted transition-[transform,color] duration-150 ease-out motion-safe:pointer-fine:group-hover:translate-x-0.5 group-hover:text-signal-ink"
+      class="text-ink-muted transition-[transform,color] duration-move ease-smooth motion-safe:pointer-fine:group-hover:translate-x-1 group-hover:text-signal-ink"
     >
       →
     </span>

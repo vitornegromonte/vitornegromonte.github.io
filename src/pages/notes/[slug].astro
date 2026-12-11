@@ -1,32 +1,60 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
 import NotesLayout from '@/layouts/NotesLayout.astro';
+import { sortNotes } from '@/lib/sort-notes';
+import { SITE } from '@/site.config';
 
 export async function getStaticPaths() {
-  const notes = await getCollection('notes');
-  return Promise.all(
-    notes.map(async (note) => ({
-      params: { slug: note.id },
-      props: { note },
-    })),
-  );
+  const notes = sortNotes(await getCollection('notes'));
+  return notes.map((note, i) => ({
+    params: { slug: note.id },
+    props: {
+      note,
+      prev: notes[i - 1] ? { id: notes[i - 1].id, title: notes[i - 1].data.title } : null,
+      next: notes[i + 1] ? { id: notes[i + 1].id, title: notes[i + 1].data.title } : null,
+    },
+  }));
 }
 
-const { note } = Astro.props;
+interface Props {
+  note: CollectionEntry<'notes'>;
+  prev: { id: string; title: string } | null;
+  next: { id: string; title: string } | null;
+}
+
+const { note, prev, next } = Astro.props;
 const { Content } = await render(note);
-const { title, topic, lang } = note.data;
+const { title, topic, lang, updated, summary } = note.data;
 const minutes = Math.max(1, Math.round(((note.body ?? '').trim().split(/\s+/).filter(Boolean).length) / 200));
+const revised = updated?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const authors = note.data.authors ?? [SITE.name];
+const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(authors);
 ---
 
 <NotesLayout title={title} description={`${title} — ${topic}`} lang={lang === 'PT' ? 'PT' : 'EN'}>
+  <div data-reading-progress class="reading-progress" aria-hidden="true"></div>
+
+  {/* Print-only masthead: the screen header is hidden when printing. */}
+  <div class="note-print-head">
+    <p class="note-print-kicker">Field Notes · {topic}</p>
+    <h1 class="note-print-title">{title}</h1>
+    {summary && <p class="note-print-deck">{summary}</p>}
+    <p class="note-print-meta">
+      <span>{byline}</span>
+      {revised && <span>Last revised {revised}</span>}
+      <span>{lang} · {minutes} min</span>
+    </p>
+  </div>
+
   <header class="pb-8 mb-8">
-    <a href="/notes" class="text-ink-soft inline-flex min-h-11 items-center text-sm transition-colors hover:text-signal-ink">
+    <a href="/notes" class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink">
       ← All notes
     </a>
     <h1 class="font-display text-ink mt-6 text-3xl leading-[1.08] text-balance sm:text-4xl">{title}</h1>
     <p class="text-ink-muted mt-3 text-sm">
       {topic} · {lang} · {minutes} min
     </p>
+    {revised && <p class="text-ink-muted mt-1 text-sm">Last revised {revised}</p>}
     {/* Mobile section menu (tiny toggle after the title); populated by script below. */}
     <details data-toc-mobile hidden class="mt-6 min-[80rem]:hidden">
       <summary class="toc-menu-btn"><span>Jump to a section</span><span aria-hidden="true">▾</span></summary>
@@ -39,6 +67,30 @@ const minutes = Math.max(1, Math.round(((note.body ?? '').trim().split(/\s+/).fi
   <div class="note-page min-w-0">
     <Content />
   </div>
+
+  {(prev || next) && (
+    <nav class="mt-16 grid gap-4 sm:grid-cols-2" aria-label="More notes">
+      {prev ? (
+        <a href={`/notes/${prev.id}/`} class="group min-w-0">
+          <span class="text-ink-muted block text-sm">← Newer</span>
+          <span class="font-display text-ink group-hover:text-signal-ink mt-1 block truncate text-lg transition-colors">{prev.title}</span>
+        </a>
+      ) : <span />}
+      {next ? (
+        <a href={`/notes/${next.id}/`} class="group min-w-0 sm:text-right">
+          <span class="text-ink-muted block text-sm">Older →</span>
+          <span class="font-display text-ink group-hover:text-signal-ink mt-1 block truncate text-lg transition-colors">{next.title}</span>
+        </a>
+      ) : <span />}
+    </nav>
+  )}
+
+  <div class="mt-12">
+    <button type="button" data-print-note class="link-draw text-ink-soft hover:text-signal-ink inline-flex min-h-11 items-center text-sm">
+      Print or save as PDF
+    </button>
+  </div>
+
   <aside class="toc-float" aria-label="On this page">
     <div data-toc hidden>
       <div class="mb-3 flex items-center justify-between gap-4">
@@ -119,4 +171,33 @@ const minutes = Math.max(1, Math.round(((note.body ?? '').trim().split(/\s+/).fi
       for (const h of headings) observer.observe(h);
     }
   }
+
+  // Reading progress: the hairline fills as the note is read.
+  const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
+  if (page && progress) {
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      progress.style.transform = `scaleX(${ratio})`;
+    };
+    update();
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+  }
+
+  // Heading anchors: a quiet § after each section heading. Added after the
+  // ToC is built above, so the ToC text stays clean.
+  if (page) {
+    for (const h of Array.from(page.querySelectorAll<HTMLElement>('h2[id], h3[id]'))) {
+      const a = document.createElement('a');
+      a.href = `#${h.id}`;
+      a.className = 'heading-anchor';
+      a.setAttribute('aria-label', `Link to section: ${h.textContent ?? ''}`);
+      a.textContent = '§';
+      h.appendChild(a);
+    }
+  }
+
+  // Print: the button opens the browser print dialog (save as PDF from there).
+  document.querySelector<HTMLButtonElement>('[data-print-note]')?.addEventListener('click', () => window.print());
 </script>

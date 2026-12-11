@@ -48,6 +48,15 @@
    is too weak — see emil-design-eng). Color-only hovers keep `ease`. */
 @theme {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Gentler curve for hover movement (underlines, rules, arrows, buttons). */
+  --ease-smooth: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* One timing system for every hover and press. Color and opacity fades use
+     --duration-fast; movement (lines, arrows, menus, press) uses --duration-move.
+     --default-transition-duration sets the default for transition-colors etc. */
+  --duration-fast: 300ms;
+  --duration-move: 400ms;
+  --default-transition-duration: 300ms;
 }
 
 @layer base {
@@ -119,6 +128,64 @@
       animation-duration: 0.01ms !important;
     }
   }
+}
+
+/* Text links: the underline fades in on hover and focus, and stays on for the
+   current page (aria-current). Unlayered so it can combine with transition-*
+   utilities on the same element. Hover is limited to mouse-type pointers. */
+.link-draw {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: transparent;
+  transition:
+    text-decoration-color var(--duration-move) var(--ease-smooth),
+    color var(--duration-fast) ease;
+}
+.link-draw:focus-visible,
+.link-draw[aria-current='page'] {
+  text-decoration-color: currentColor;
+}
+@media (hover: hover) {
+  .link-draw:hover,
+  .group:hover .link-draw {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Inline body links (.prose and notes): a resting underline in the light
+   accent, and a darker accent that draws left to right on hover or focus.
+   Background-based, so it also works on links that wrap onto a second line.
+   Backgrounds don't print by default; the print block restores the underline. */
+.prose a:not(.link-draw),
+.note-page a:not(.link-draw, .heading-anchor) {
+  text-decoration: none;
+  background-image:
+    linear-gradient(var(--signal-ink), var(--signal-ink)),
+    linear-gradient(var(--signal), var(--signal));
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 100%;
+  background-size: 0% 1px, 100% 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prose a:not(.link-draw),
+  .note-page a:not(.link-draw, .heading-anchor) {
+    transition:
+      background-size var(--duration-move) var(--ease-smooth),
+      color var(--duration-fast) ease;
+  }
+}
+@media (hover: hover) {
+  .prose a:not(.link-draw):hover,
+  .note-page a:not(.link-draw, .heading-anchor):hover {
+    background-size: 100% 1px, 100% 1px;
+  }
+}
+.prose a:not(.link-draw):focus-visible,
+.note-page a:not(.link-draw, .heading-anchor):focus-visible {
+  background-size: 100% 1px, 100% 1px;
 }
 
 /* Tune @tailwindcss/typography to use the site's tokens instead of its
@@ -323,9 +390,9 @@ header details::details-content {
   transform: scale(0.98) translateY(-4px);
   transform-origin: top right;
   transition:
-    content-visibility 150ms allow-discrete,
-    opacity 150ms ease,
-    transform 150ms var(--ease-out);
+    content-visibility var(--duration-fast) allow-discrete,
+    opacity var(--duration-fast) ease,
+    transform var(--duration-move) var(--ease-out);
 }
 header details[open]::details-content {
   opacity: 1;
@@ -335,8 +402,8 @@ header details[open]::details-content {
   header details::details-content {
     transform: none;
     transition:
-      content-visibility 150ms allow-discrete,
-      opacity 150ms ease;
+      content-visibility var(--duration-fast) allow-discrete,
+      opacity var(--duration-fast) ease;
   }
 }
 
@@ -374,5 +441,11 @@ header details[open]::details-content {
   a {
     text-decoration: underline;
     color: inherit !important;
+  }
+  /* Backgrounds don't print by default: keep a plain underline on body links. */
+  .prose a:not(.link-draw),
+  .note-page a:not(.link-draw, .heading-anchor) {
+    text-decoration: underline;
+    background-image: none;
   }
 }

@@ -15,6 +15,7 @@ export async function GET(context: { site: URL }) {
         title: note.data.title,
         description: `${note.data.title} — ${note.data.topic}`,
         link: `/notes/${note.id}/`,
+        pubDate: note.data.updated,
       })),
       ...work.map((entry) => ({
         title: entry.data.title,

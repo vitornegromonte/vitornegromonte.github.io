@@ -2,10 +2,9 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteRow from '@/components/NoteRow.astro';
+import { sortNotes } from '@/lib/sort-notes';
 
-const notes = (await getCollection('notes')).sort((a, b) =>
-  a.id.localeCompare(b.id),
-);
+const notes = sortNotes(await getCollection('notes'));
 // Topic-based shelves (renamed from Handbook/Others). Map new notes here.
 const SHELF_BY_ID: Record<string, string> = {
   'intro-neural-networks': 'Foundations',

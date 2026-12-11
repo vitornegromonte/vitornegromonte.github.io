@@ -182,8 +182,8 @@ figure figcaption {
   align-items: center;
   justify-content: center;
   transition:
-    color 150ms ease,
-    border-color 150ms ease;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 }
 .toc-toggle:hover {
   color: var(--signal-ink);
@@ -208,8 +208,8 @@ figure figcaption {
   cursor: pointer;
   list-style: none;
   transition:
-    color 150ms ease,
-    border-color 150ms ease;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 }
 .toc-menu-btn::-webkit-details-marker {
   display: none;
@@ -226,8 +226,8 @@ figure figcaption {
   border-left: 2px solid transparent;
   padding: 0.15rem 0 0.15rem 0.75rem;
   transition:
-    color 150ms ease,
-    border-color 150ms ease;
+    color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease;
 }
 .toc-link:hover {
   color: var(--signal-ink);
@@ -248,9 +248,7 @@ figure figcaption {
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
-.note-page a:hover {
-  text-decoration-thickness: 2px;
-}
+
 a.fig-ref {
   font-weight: 400;
   white-space: nowrap;
@@ -297,6 +295,7 @@ a.fig-ref {
 
 .note-page sup.note-ref a {
   text-decoration: none;
+  background-image: none;
 }
 
 /* --- KaTeX --- */
@@ -325,4 +324,123 @@ a.fig-ref {
   margin: 0.6rem 0;
   line-height: 1.5;
   font-size: 0.92rem;
+}
+
+/* --- Reading progress: a hairline that fills as the note is read. --- */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: var(--signal-ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* --- Heading anchors: a quiet § after each section heading. --- */
+.note-page .heading-anchor {
+  margin-left: 0.45em;
+  color: var(--signal-ink);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease;
+}
+.note-page :where(h2, h3):hover .heading-anchor,
+.note-page .heading-anchor:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .note-page .heading-anchor {
+    opacity: 0.6;
+  }
+}
+
+/* --- Print: a masthead on the first page and a running footer on every page. --- */
+.note-print-head {
+  display: none;
+}
+
+@media print {
+  /* Running footer: the site address and page count on every page. */
+  @page {
+    margin: 2.2cm 2.2cm 2.6cm;
+    @bottom-left {
+      content: 'vitornegromonte.github.io';
+      font-family: var(--ff-mono), monospace;
+      font-size: 7.5pt;
+      color: #6d6a62;
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font-family: var(--ff-mono), monospace;
+      font-size: 7.5pt;
+      color: #6d6a62;
+    }
+  }
+
+  .reading-progress,
+  .toc-float,
+  .note-page .heading-anchor {
+    display: none !important;
+  }
+
+  .note-print-head {
+    display: block;
+    border-bottom: 0.5pt solid #3d3d3a;
+    padding-bottom: 14pt;
+    margin-bottom: 26pt;
+  }
+  .note-print-kicker {
+    font-family: var(--ff-mono), ui-monospace, monospace;
+    font-size: 8.5pt;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6d6a62;
+    margin: 0 0 10pt;
+  }
+  .note-print-title {
+    font-family: var(--ff-display), serif;
+    font-weight: 400;
+    font-size: 26pt;
+    line-height: 1.1;
+    color: #141413;
+    margin: 0 0 10pt;
+    text-wrap: balance;
+  }
+  .note-print-deck {
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #3d3d3a;
+    margin: 0 0 14pt;
+  }
+  .note-print-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4pt 18pt;
+    font-size: 9.5pt;
+    color: #3d3d3a;
+    margin: 0;
+  }
+  .note-print-meta span:first-child {
+    color: #141413;
+    font-weight: 600;
+  }
+
+  .note-page {
+    font-size: 11pt;
+    line-height: 1.55;
+  }
+  .note-page p {
+    color: #1f1f1d;
+  }
+  .note-page :where(h2, h3, h4) {
+    break-after: avoid;
+  }
+  .note-page :where(figure, pre, table, blockquote, .katex-display) {
+    break-inside: avoid;
+  }
 }

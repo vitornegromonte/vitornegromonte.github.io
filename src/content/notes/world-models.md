@@ -3,6 +3,7 @@ title: "World Models"
 keyword: "WORLD MODELS"
 topic: "A Survey of Internal Representations in Artificial Intelligence"
 lang: "EN"
+updated: "2026-11-23"
 summary: "A survey of internal world representations in cognition, reinforcement learning, generative systems, robotics, and autonomous agents."
 ---
 

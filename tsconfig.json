@@ -9,6 +9,7 @@
       "@/layouts/*": ["src/layouts/*"],
       "@/styles/*": ["src/styles/*"],
       "@/utils/*": ["src/utils/*"],
+      "@/lib/*": ["src/lib/*"],
       "@/site.config": ["src/site.config.ts"]
     }
   }

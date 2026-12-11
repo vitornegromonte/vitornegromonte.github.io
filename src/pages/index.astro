@@ -6,6 +6,7 @@ import WorkRow from '@/components/WorkRow.astro';
 import PublicationRow from '@/components/PublicationRow.astro';
 import SectionHeading from '@/components/SectionHeading.astro';
 import NoteRow from '@/components/NoteRow.astro';
+import { sortNotes } from '@/lib/sort-notes';
 import { SITE } from '@/site.config';
 
 const allWork = (await getCollection('work', ({ data }) => !data.draft)).sort(
@@ -21,9 +22,7 @@ const publications = (await getCollection('publications')).sort((a, b) =>
 );
 const topPublications = publications.slice(0, 3);
 
-const notes = (await getCollection('notes')).sort((a, b) =>
-  a.id.localeCompare(b.id),
-);
+const notes = sortNotes(await getCollection('notes'));
 const topNotes = notes.slice(0, 3);
 
 const [leadWork, ...moreWork] = selected;
@@ -32,6 +31,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
 
 <BaseLayout title={SITE.name}>
   <section class="mx-auto max-w-3xl px-6 pt-16 pb-20 sm:pt-24">
+    <p class="font-mono text-ink-muted mb-5 text-xs tracking-[0.14em] uppercase">{SITE.role}</p>
     <h1 class="font-display text-ink max-w-2xl text-4xl leading-[1.08] text-balance sm:text-5xl">
       Vitor Negromonte
     </h1>
@@ -62,7 +62,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
             {leadWork.data.title}
           </span>
           <span class="text-ink-soft mt-2 block text-sm leading-relaxed line-clamp-3">{leadWork.data.summary}</span>
-          <span class="text-signal-ink mt-3 inline-block text-sm group-hover:underline group-hover:underline-offset-4">
+          <span class="link-draw text-signal-ink mt-3 inline-block text-sm">
             Open project →
           </span>
         </span>
@@ -74,13 +74,13 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
       <a
         href="/projects"
-        class="text-ink-soft inline-flex min-h-11 items-center text-sm transition-colors hover:text-signal-ink"
+        class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
         View all projects →
       </a>
       <a
         href="/notes"
-        class="text-signal-ink inline-flex min-h-11 items-center text-sm hover:underline hover:underline-offset-4"
+        class="link-draw text-signal-ink inline-flex min-h-11 items-center text-sm"
       >
         Read the field notes →
       </a>
@@ -95,7 +95,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     <div class="mt-6">
       <a
         href="/publications"
-        class="text-ink-soft inline-flex min-h-11 items-center text-sm transition-colors hover:text-signal-ink"
+        class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
         All publications →
       </a>
@@ -112,7 +112,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     <div class="mt-6">
       <a
         href="/notes"
-        class="text-ink-soft inline-flex min-h-11 items-center text-sm transition-colors hover:text-signal-ink"
+        class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
         All notes →
       </a>
@@ -124,7 +124,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     <p class="text-ink-soft max-w-xl leading-relaxed">
       Building some cool things with reasoning, efficient AI and mech interp.
     </p>
-    <a href="/about" class="text-signal-ink mt-4 inline-flex min-h-11 items-center text-sm hover:underline hover:underline-offset-4">
+    <a href="/about" class="link-draw text-signal-ink mt-4 inline-flex min-h-11 items-center text-sm">
       More about me →
     </a>
   </section>
@@ -136,7 +136,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     </p>
     <a
       href={`mailto:${SITE.email}`}
-      class="text-signal-ink mt-4 inline-flex min-h-11 items-center gap-2 hover:underline"
+      class="link-draw text-signal-ink mt-4 inline-flex min-h-11 items-center gap-2"
     >
       {SITE.email}
     </a>
