@@ -3,6 +3,9 @@ title: "Introduction to Neural Networks"
 keyword: "Neural Nets"
 topic: "Neural Networks"
 lang: "EN"
+shelf: "Foundations"
+order: 1
+builds_on: []
 updated: "2026-11-23"
 summary: "The fundamentals of modeling, artificial neurons, multilayer networks, activation functions, and loss functions."
 ---

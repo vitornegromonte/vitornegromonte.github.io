@@ -5,18 +5,17 @@ interface Props {
   lang: string;
   slug: string;
   minutes?: number;
-  shelf?: string;
   basePath?: string;
   summary?: string;
+  date?: string;
 }
 
-const { title, topic, lang, slug, minutes, shelf, basePath = '/notes', summary } = Astro.props;
+const { title, topic, lang, slug, minutes, basePath = '/notes', summary, date } = Astro.props;
 ---
 
 <a
   href={`${basePath}/${slug}/`}
   data-topic={topic}
-  data-shelf={shelf}
   data-lang={lang.toUpperCase()}
   class="group relative grid grid-cols-[1fr_auto] items-start gap-4 py-5 transition-colors sm:gap-6 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-signal after:transition-transform after:duration-move after:ease-smooth after:content-[''] motion-safe:pointer-fine:group-hover:after:scale-x-100"
 >
@@ -29,7 +28,7 @@ const { title, topic, lang, slug, minutes, shelf, basePath = '/notes', summary }
     )}
     {/* Keyword line stays visible (smaller) so topics remain scannable/searchable. */}
     <span class="text-ink-muted mt-1 block text-xs">
-      {topic} · {lang}{typeof minutes === 'number' ? ` · ${minutes} min` : ''}
+      {date ? `${date} · ` : ''}{topic} · {lang}{typeof minutes === 'number' ? ` · ${minutes} min` : ''}
     </span>
   </span>
 

@@ -11,6 +11,7 @@ import { remarkTikzSingle } from './src/lib/remark-tikz-single.mjs';
 import { remarkFigure } from './src/lib/remark-figure.mjs';
 import { remarkFigLabels, remarkFigRefs } from './src/lib/remark-figref.mjs';
 import { rehypeTikzDims } from './src/lib/rehype-tikz-dims.mjs';
+import siteShikiTheme from './src/lib/shiki-theme.mjs';
 
 // Production URL — powers the sitemap and canonical / Open Graph URLs.
 const SITE_URL = 'https://vitornegromonte.github.io';
@@ -28,9 +29,7 @@ export default defineConfig({
       rehypePlugins: [rehypeRaw, rehypeTikzDims, [rehypeKatex, { throwOnError: false, strict: false }]],
     }),
     shikiConfig: {
-      themes: {
-        light: 'horizon-bright',
-      },
+      theme: siteShikiTheme,
     },
   },
 

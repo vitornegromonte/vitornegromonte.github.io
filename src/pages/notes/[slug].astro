@@ -1,38 +1,68 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import NotesLayout from '@/layouts/NotesLayout.astro';
-import { sortNotes } from '@/lib/sort-notes';
+import { sortNotes, shelfOf, isSeries, toneOf } from '@/lib/sort-notes';
 import { SITE } from '@/site.config';
 
+type Ref = { id: string; title: string; summary?: string };
+
+// Previous/next stay inside the note's shelf: they follow the reading path,
+// not the calendar.
 export async function getStaticPaths() {
+  // Defined here: getStaticPaths runs outside the rest of the frontmatter.
+  const toRef = (note: CollectionEntry<'notes'>): Ref => ({
+    id: note.id,
+    title: note.data.title,
+    summary: note.data.summary,
+  });
   const notes = sortNotes(await getCollection('notes'));
-  return notes.map((note, i) => ({
-    params: { slug: note.id },
-    props: {
-      note,
-      prev: notes[i - 1] ? { id: notes[i - 1].id, title: notes[i - 1].data.title } : null,
-      next: notes[i + 1] ? { id: notes[i + 1].id, title: notes[i + 1].data.title } : null,
-    },
-  }));
+  const byId = new Map(notes.map((note) => [note.id, note]));
+  return notes.map((note) => {
+    // Standalone notes have no series: no shelf, no previous or next.
+    const inSeries = isSeries(note);
+    const shelf = shelfOf(note);
+    const path = inSeries ? notes.filter((other) => isSeries(other) && shelfOf(other) === shelf) : [];
+    const i = path.indexOf(note);
+    return {
+      params: { slug: note.id },
+      props: {
+        note,
+        shelf: inSeries ? shelf : null,
+        position: i + 1,
+        path: path.map((item) => ({ id: item.id, title: item.data.title })),
+        prev: inSeries && path[i - 1] ? toRef(path[i - 1]) : null,
+        next: inSeries && path[i + 1] ? toRef(path[i + 1]) : null,
+        // What this note builds on.
+        builds: (note.data.builds_on ?? []).flatMap((id) => (byId.has(id) ? [toRef(byId.get(id)!)] : [])),
+      },
+    };
+  });
 }
 
 interface Props {
   note: CollectionEntry<'notes'>;
-  prev: { id: string; title: string } | null;
-  next: { id: string; title: string } | null;
+  // null for a standalone note.
+  shelf: string | null;
+  position: number;
+  path: { id: string; title: string }[];
+  prev: Ref | null;
+  next: Ref | null;
+  builds: Ref[];
 }
 
-const { note, prev, next } = Astro.props;
+const { note, shelf, position, path, prev, next, builds } = Astro.props;
 const { Content } = await render(note);
 const { title, topic, lang, updated, summary } = note.data;
 const minutes = Math.max(1, Math.round(((note.body ?? '').trim().split(/\s+/).filter(Boolean).length) / 200));
 const revised = updated?.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const authors = note.data.authors ?? [SITE.name];
 const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(authors);
+const tone = shelf ? toneOf(shelf) : '';
+const shelfAnchor = shelf ? `shelf-${shelf.toLowerCase().replace(/\s+/g, '-')}` : '';
 ---
 
 <NotesLayout title={title} description={`${title} — ${topic}`} lang={lang === 'PT' ? 'PT' : 'EN'}>
-  <div data-reading-progress class="reading-progress" aria-hidden="true"></div>
+  <div data-reading-progress data-note-id={note.id} data-minutes={minutes} class="reading-progress" aria-hidden="true"></div>
 
   {/* Print-only masthead: the screen header is hidden when printing. */}
   <div class="note-print-head">
@@ -54,7 +84,18 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
     <p class="text-ink-muted mt-3 text-sm">
       {topic} · {lang} · {minutes} min
     </p>
-    {revised && <p class="text-ink-muted mt-1 text-sm">Last revised {revised}</p>}
+    <p class="text-ink-soft mt-1 text-sm">By {byline}</p>
+    {builds.length > 0 && (
+      <p class="note-links text-ink-soft mt-3 text-sm">
+        Builds on:{' '}
+        {builds.map((item, i) => (
+          <>
+            {i > 0 && ', '}
+            <a href={`/notes/${item.id}/`}>{item.title}</a>
+          </>
+        ))}
+      </p>
+    )}
     {/* Mobile section menu (tiny toggle after the title); populated by script below. */}
     <details data-toc-mobile hidden class="mt-6 min-[80rem]:hidden">
       <summary class="toc-menu-btn"><span>Jump to a section</span><span aria-hidden="true">▾</span></summary>
@@ -62,34 +103,81 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
     </details>
   </header>
 
+  {/* Where this note sits on its shelf. Collapsed to one line; opens to the full list. */}
+  {shelf && (
+  <details class="shelf-strip" style={`--tone: ${tone};`}>
+    <summary class="shelf-summary">
+      <span>{shelf}</span>
+      <span class="shelf-count">{position} of {path.length}</span>
+    </summary>
+    <ol class="shelf-list">
+      {path.map((item, i) => (
+        <li>
+          <a
+            href={`/notes/${item.id}/`}
+            class="shelf-item"
+            aria-current={item.id === note.id ? 'page' : undefined}
+          >
+            <span class="shelf-num">{i + 1}</span>
+            <span>{item.title}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <a class="shelf-all" href={`/notes/#${shelfAnchor}`}>All of {shelf} →</a>
+  </details>
+  )}
+
+  {/* Shown by the script when this note was left part-way down. */}
+  <p data-resume hidden class="resume">
+    Continue reading from <a data-resume-link href="#">a section</a>
+  </p>
+
   {/* Text keeps the original centered column; the ToC floats in the
       right margin (fixed, viewport-relative) without taking layout space. */}
   <div class="note-page min-w-0">
     <Content />
   </div>
 
-  {(prev || next) && (
-    <nav class="mt-16 grid gap-4 sm:grid-cols-2" aria-label="More notes">
-      {prev ? (
-        <a href={`/notes/${prev.id}/`} class="group min-w-0">
-          <span class="text-ink-muted block text-sm">← Newer</span>
-          <span class="font-display text-ink group-hover:text-signal-ink mt-1 block truncate text-lg transition-colors">{prev.title}</span>
+  {shelf === null ? (
+    <nav class="note-cards mt-14" aria-label="More notes">
+      <a href="/notes" class="next-card">
+        <span class="next-kicker">Field Notes</span>
+        <span class="next-title">Back to all field notes</span>
+      </a>
+    </nav>
+  ) : (prev || next) && (
+    <nav class="note-cards mt-14" aria-label={`More in ${shelf}`}>
+      {prev && (
+        <a href={`/notes/${prev.id}/`} class="next-card">
+          <span class="next-kicker">← Previous in {shelf}</span>
+          <span class="next-title">{prev.title}</span>
+          {prev.summary && <span class="next-summary">{prev.summary}</span>}
         </a>
-      ) : <span />}
+      )}
       {next ? (
-        <a href={`/notes/${next.id}/`} class="group min-w-0 sm:text-right">
-          <span class="text-ink-muted block text-sm">Older →</span>
-          <span class="font-display text-ink group-hover:text-signal-ink mt-1 block truncate text-lg transition-colors">{next.title}</span>
+        <a href={`/notes/${next.id}/`} class="next-card">
+          <span class="next-kicker">Next in {shelf} →</span>
+          <span class="next-title">{next.title}</span>
+          {next.summary && <span class="next-summary">{next.summary}</span>}
         </a>
-      ) : <span />}
+      ) : (
+        <a href="/notes" class="next-card">
+          <span class="next-kicker">End of {shelf}</span>
+          <span class="next-title">Back to all field notes</span>
+        </a>
+      )}
     </nav>
   )}
 
-  <div class="mt-12">
+  <div class="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
     <button type="button" data-print-note class="link-draw text-ink-soft hover:text-signal-ink inline-flex min-h-11 items-center text-sm">
       Print or save as PDF
     </button>
+    {revised && <p class="text-ink-muted text-sm">Last revised {revised}</p>}
   </div>
+
+  <p data-time-left hidden class="time-left" aria-live="off"></p>
 
   <aside class="toc-float" aria-label="On this page">
     <div data-toc hidden>
@@ -111,6 +199,43 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
   const mobile = document.querySelector<HTMLDetailsElement>('[data-toc-mobile]');
   const mobileList = document.querySelector('[data-toc-mobile-list]');
   const toggle = document.querySelector<HTMLButtonElement>('[data-toc-toggle]');
+  const progressEl = document.querySelector<HTMLElement>('[data-reading-progress]');
+  const noteId = progressEl?.dataset.noteId ?? '';
+  const resumeKey = `notes:resume:${noteId}`;
+  const storage = {
+    get: (): string | null => {
+      try {
+        return localStorage.getItem(resumeKey);
+      } catch {
+        return null;
+      }
+    },
+    set: (value: string | null) => {
+      try {
+        if (value === null) localStorage.removeItem(resumeKey);
+        else localStorage.setItem(resumeKey, value);
+      } catch {
+        /* storage unavailable (private mode): resume simply does not persist */
+      }
+    },
+  };
+
+  // Resume banner: offered when this note was left part-way down, and the reader arrived at the top.
+  const resume = document.querySelector<HTMLElement>('[data-resume]');
+  const resumeLink = document.querySelector<HTMLAnchorElement>('[data-resume-link]');
+  const savedId = storage.get();
+  const savedHeading = savedId ? document.getElementById(savedId) : null;
+  // The first section is saved on every visit, so it is not worth offering back.
+  const firstHeadingId = page?.querySelector('h2[id], h3[id]')?.id;
+  if (resume && resumeLink && savedHeading && savedId !== firstHeadingId && window.scrollY < 50) {
+    resumeLink.href = `#${savedId}`;
+    resumeLink.textContent = savedHeading.textContent?.replace('§', '').trim() ?? 'a section';
+    resume.hidden = false;
+    resumeLink.addEventListener('click', () => {
+      resume.hidden = true;
+    });
+  }
+
   if (page && toc && list) {
     const headings = Array.from(page.querySelectorAll('h2[id], h3[id]'));
     if (headings.length > 1) {
@@ -151,7 +276,7 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
         });
       }
 
-      // Scrollspy: accent the chapter currently in view (both menus).
+      // Scrollspy: accent the chapter currently in view (both menus), and remember it for resume.
       const setActive = (id: string | null) => {
         for (const [key, anchors] of links) {
           for (const a of anchors) {
@@ -159,6 +284,7 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
             else a.removeAttribute('aria-current');
           }
         }
+        if (id) storage.set(id);
       };
       const observer = new IntersectionObserver(
         (entries) => {
@@ -172,13 +298,22 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
     }
   }
 
-  // Reading progress: the hairline fills as the note is read.
-  const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
-  if (page && progress) {
+  // Reading progress: the hairline fills as the note is read, and the time left follows it.
+  const timeLeft = document.querySelector<HTMLElement>('[data-time-left]');
+  if (page && progressEl) {
+    const minutes = Number(progressEl.dataset.minutes ?? '1');
     const update = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      progress.style.transform = `scaleX(${ratio})`;
+      progressEl.style.transform = `scaleX(${ratio})`;
+      if (timeLeft) {
+        const remaining = minutes * (1 - ratio);
+        timeLeft.hidden = ratio < 0.02;
+        timeLeft.textContent =
+          ratio >= 0.97 ? 'Finished' : remaining < 1 ? 'Almost done' : `About ${Math.ceil(remaining)} min left`;
+      }
+      // Finishing the note clears the saved place, so the banner stops offering it.
+      if (ratio >= 0.97) storage.set(null);
     };
     update();
     addEventListener('scroll', update, { passive: true });
@@ -200,4 +335,26 @@ const byline = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
   // Print: the button opens the browser print dialog (save as PDF from there).
   document.querySelector<HTMLButtonElement>('[data-print-note]')?.addEventListener('click', () => window.print());
+
+  // Copy: a quiet button on each code block copies its text.
+  for (const pre of Array.from(document.querySelectorAll<HTMLPreElement>('.note-page pre'))) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.setAttribute('aria-label', 'Copy code');
+    button.textContent = 'Copy';
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      try {
+        // Read from <code> so the button's own label is not copied.
+        await navigator.clipboard.writeText(pre.querySelector('code')?.textContent ?? '');
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Failed';
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => (button.textContent = 'Copy'), 1500);
+    });
+    pre.appendChild(button);
+  }
 </script>

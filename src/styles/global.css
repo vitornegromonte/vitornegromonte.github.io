@@ -280,9 +280,9 @@
   line-height: 1.6;
 }
 
-/* Horizon para blocos (APENAS código) — preserva background do tema
-   (horizon-bright #FDF0ED no claro, horizon #1C1E26 no escuro). Mantém
-   borda/padding do site sem esconder a paleta Horizon com !important. */
+/* Code blocks take their colors from the site Shiki theme
+   (src/lib/shiki-theme.mjs, adapted from material-theme-lighter); this rule
+   only adds the site border, radius, and padding. */
 .prose :where(pre.astro-code),
 .note-page :where(pre.astro-code) {
   border: 1px solid var(--line);

@@ -1,19 +1,22 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteRow from '@/components/NoteRow.astro';
-import { sortNotes } from '@/lib/sort-notes';
+import Library, { type LibraryBook } from '@/components/Library.astro';
+import { sortNotes, shelfOf, isSeries, toneOf, UNSHELVED_TONE, CATEGORY_TONES } from '@/lib/sort-notes';
 
+// Notes come back in reading order (shelf, then position within the shelf).
 const notes = sortNotes(await getCollection('notes'));
-// Topic-based shelves (renamed from Handbook/Others). Map new notes here.
-const SHELF_BY_ID: Record<string, string> = {
-  'intro-neural-networks': 'Foundations',
-  autodiff: 'Foundations',
-  generalization: 'Foundations',
-  'generative-images': 'Generative Models',
-  'world-models': 'World Models',
-};
-const shelves = [...new Set(Object.values(SHELF_BY_ID))];
+// Series notes sit on shelves; standalone notes have no shelf and no heading.
+const series = notes.filter(isSeries);
+const standalone = notes.filter((note) => !isSeries(note));
+const shelves = [...new Set(series.map(shelfOf))];
+const groups = shelves.map((shelf) => ({
+  shelf,
+  id: `shelf-${shelf.toLowerCase().replace(/\s+/g, '-')}`,
+  tone: toneOf(shelf),
+  notes: series.filter((note) => shelfOf(note) === shelf),
+}));
 const languages = [...new Set(notes.map((note) => note.data.lang.toUpperCase()))].sort();
 const languageName = (language: string) =>
   ({ EN: 'English', PT: 'Português' })[language] ?? language;
@@ -21,11 +24,96 @@ function minutesOf(body: string | undefined): number {
   const words = (body ?? '').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
-const notesWithTime = notes.map((note) => ({
-  note,
-  minutes: minutesOf(note.body),
-  shelf: SHELF_BY_ID[note.id] ?? 'Other',
-}));
+const searchText = (note: CollectionEntry<'notes'>) =>
+  `${note.data.title} ${note.data.summary ?? ''} ${note.data.topic}`.toLowerCase();
+
+// Timeline: every note by date, newest first, grouped by year. The date is the
+// last revision, so this is the order of work rather than of first publication.
+const byDate = [...notes].sort(
+  (a, b) => (b.data.updated?.valueOf() ?? 0) - (a.data.updated?.valueOf() ?? 0),
+);
+const yearMap = new Map<string, CollectionEntry<'notes'>[]>();
+for (const note of byDate) {
+  const key = note.data.updated ? String(note.data.updated.getUTCFullYear()) : 'Undated';
+  yearMap.set(key, [...(yearMap.get(key) ?? []), note]);
+}
+const timelineYears = [...yearMap].map(([year, items]) => ({ year, items }));
+const dateLabel = (note: CollectionEntry<'notes'>) =>
+  note.data.updated?.toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }) ?? '';
+
+// Library: each shelf is a row; standalone notes are grouped by category
+// ("Loose notes" for those without one). Spines are thicker for longer notes.
+const LOOSE = 'Loose notes';
+const categoryNames = [...new Set(standalone.map((note) => note.data.category ?? LOOSE))].sort((a, b) =>
+  a === LOOSE ? 1 : b === LOOSE ? -1 : a.localeCompare(b),
+);
+const libraryRows = [
+  ...groups.map((group) => ({ key: group.id, name: group.shelf, tone: group.tone, notes: group.notes })),
+  ...categoryNames.map((name, i) => ({
+    key: `category-${name.toLowerCase().replace(/\s+/g, '-')}`,
+    name,
+    tone: name === LOOSE ? UNSHELVED_TONE : CATEGORY_TONES[i % CATEGORY_TONES.length],
+    notes: standalone.filter((note) => (note.data.category ?? LOOSE) === name),
+  })),
+];
+// Wider spines for longer notes, so the title has room to read.
+const spineWidth = (minutes: number) => Math.round(Math.min(62, Math.max(40, 28 + minutes * 1.1)));
+// Every note as a book: spine width from reading time, and its place within its group.
+const libraryBooks: LibraryBook[] = libraryRows.flatMap((row) =>
+  row.notes.map((note, i) => ({
+    id: note.id,
+    title: note.data.title,
+    summary: note.data.summary ?? '',
+    group: row.name,
+    tone: row.tone,
+    thickness: spineWidth(minutesOf(note.body)),
+    // Longer notes stand taller: 216px for a short read, up to the shelf's 288px.
+    height: Math.round(Math.min(288, Math.max(216, 196 + minutesOf(note.body) * 2.6))),
+    meta: `${note.data.lang.toUpperCase()} · ${minutesOf(note.body)} min`,
+    href: `/notes/${note.id}/`,
+    lang: note.data.lang.toUpperCase(),
+    search: searchText(note),
+    number: String(i + 1).padStart(2, '0'),
+  })),
+);
+
+// Network layout: one column per shelf, one row per note in reading order.
+// Sized so three shelves fit the 720px content column without scrolling.
+const COL = 240;
+const ROW = 108;
+const NODE_W = 200;
+const NODE_H = 84;
+const TOP = 44; // room for the shelf names above the columns
+const rowsMax = Math.max(...groups.map((group) => group.notes.length));
+const netWidth = (groups.length - 1) * COL + NODE_W;
+const netHeight = TOP + (rowsMax - 1) * ROW + NODE_H;
+const place = new Map<string, { x: number; y: number; col: number }>();
+groups.forEach((group, col) =>
+  group.notes.forEach((note, row) => place.set(note.id, { x: col * COL, y: TOP + row * ROW, col })),
+);
+const edges = series.flatMap((note) =>
+  // `?? []`: a stale dev-server cache can hand back a note parsed before `builds_on` existed.
+  (note.data.builds_on ?? [])
+    .filter((from) => place.has(from) && place.has(note.id))
+    .map((from) => {
+      const a = place.get(from)!;
+      const b = place.get(note.id)!;
+      const y1 = a.y + NODE_H / 2;
+      const y2 = b.y + NODE_H / 2;
+      let d: string;
+      if (a.col === b.col) {
+        // Same shelf: a bracket on the right-hand side, so it never crosses a node.
+        const x = a.x + NODE_W;
+        d = `M${x} ${y1} C${x + 44} ${y1} ${x + 44} ${y2} ${x} ${y2}`;
+      } else {
+        const x1 = a.x + NODE_W;
+        const x2 = b.x;
+        const mid = (x1 + x2) / 2;
+        d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
+      }
+      return { from, to: note.id, d };
+    }),
+);
 ---
 
 <BaseLayout
@@ -35,31 +123,20 @@ const notesWithTime = notes.map((note) => ({
   <section class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
     <h1 class="font-display text-ink text-4xl leading-[1.08] font-normal text-balance sm:text-5xl">Field Notes</h1>
     <p class="text-ink-soft mb-8 max-w-xl text-base leading-relaxed">
-      Study notes from the desk — deep learning, in Portuguese and English.
+      Study notes from the desk — deep learning, in Portuguese and English. Each shelf is a path: read them from top to bottom.
     </p>
 
     <div class="mb-8 flex flex-wrap items-center gap-3">
-      <span class="text-ink-muted text-sm">Filter</span>
-      <div class="relative">
-        <label for="note-shelf" class="sr-only">Filter by shelf</label>
-        <select
-          id="note-shelf"
-          data-note-shelf
-          class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-lg border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
-        >
-          <option value="all">All shelves</option>
-          {shelves.map((shelf) => (
-            <option value={shelf}>{shelf}</option>
-          ))}
-        </select>
-        <svg
-          class="text-ink-soft pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+      <div class="relative min-w-[12rem] flex-1">
+        <label for="note-search" class="sr-only">Search notes</label>
+        <input
+          id="note-search"
+          data-note-search
+          type="search"
+          placeholder="Search notes"
+          autocomplete="off"
+          class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
+        />
       </div>
       <div class="relative">
         <label for="note-language" class="sr-only">Filter by language</label>
@@ -84,36 +161,766 @@ const notesWithTime = notes.map((note) => ({
       </div>
     </div>
 
-    <div>
-      {notesWithTime.map(({ note, minutes, shelf }) => (
-        <NoteRow {...note.data} slug={note.id} minutes={minutes} shelf={shelf} />
-      ))}
-      <p data-empty hidden class="text-ink-soft mt-8 text-sm leading-relaxed">
-        No notes match these filters.
-      </p>
+    {/* Two levels: the Journal (every note by date) or Shelves, and under Shelves the List, Map or Network. */}
+    <div class="mb-8">
+      <div role="group" aria-label="Browse" class="tabs">
+        <button type="button" class="tab" data-main-btn="timeline" aria-pressed="true">Journal</button>
+        <button type="button" class="tab" data-main-btn="shelves" aria-pressed="false">Shelves</button>
+      </div>
+      <div data-sub-bar hidden class="mt-4 flex items-center justify-between gap-4">
+        <div role="group" aria-label="Shelf view" class="tabs tabs--sub">
+          <button type="button" class="tab" data-view-btn="list" aria-pressed="true">List</button>
+          <button type="button" class="tab" data-view-btn="library" aria-pressed="false">Library</button>
+          <button type="button" class="tab" data-view-btn="map" aria-pressed="false">Map</button>
+          <button type="button" class="tab" data-view-btn="network" aria-pressed="false">Network</button>
+        </div>
+        {/* One fixed control for Map and Network: it stays in place when the panel widens. */}
+        <button
+          type="button"
+          class="wide-btn"
+          data-expand
+          aria-label="Wider view"
+          title="Wider view"
+          aria-pressed="false"
+          hidden
+        >
+          <svg data-icon-wide viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <svg data-icon-narrow viewBox="0 0 24 24" fill="none" aria-hidden="true" style="display: none">
+            <path d="M4 12h16M8 9l3 3-3 3M16 9l-3 3 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
     </div>
+
+    {/* List view: the accessible default, and the fallback for every other view. */}
+    <div data-view-panel="list" hidden>
+      {groups.map((group) => (
+        <section data-shelf-group aria-labelledby={group.id} class="mt-12 first:mt-0">
+          <h2 id={group.id} class="font-display text-ink border-line border-b pb-3 text-2xl font-normal">
+            {group.shelf}
+          </h2>
+          <div>
+            {group.notes.map((note) => (
+              <NoteRow
+                title={note.data.title}
+                topic={note.data.topic}
+                lang={note.data.lang}
+                summary={note.data.summary}
+                slug={note.id}
+                minutes={minutesOf(note.body)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+      {standalone.length > 0 && (
+        <section data-shelf-group aria-label="Standalone notes" class="mt-12 first:mt-0">
+          {standalone.map((note) => (
+            <NoteRow
+              title={note.data.title}
+              topic={note.data.topic}
+              lang={note.data.lang}
+              summary={note.data.summary}
+              slug={note.id}
+              minutes={minutesOf(note.body)}
+            />
+          ))}
+        </section>
+      )}
+    </div>
+
+    {/* Library view: one shelf holding every note. Books of the same shelf or category share a colour;
+        colour alone separates the groups. The Library component draws the books and their covers. */}
+    <div data-view-panel="library" hidden>
+      <Library books={libraryBooks} />
+    </div>
+
+    {/* Map view: one line per shelf, one station per note. Lines draw in as they scroll into view. */}
+    <div data-view-panel="map" hidden class="space-y-16">
+      {groups.map((group) => {
+        const total = group.notes.reduce((sum, note) => sum + minutesOf(note.body), 0);
+        return (
+          <section
+            data-map-line
+            aria-labelledby={`${group.id}-map`}
+            class="metro-line"
+            style={`--tone: ${group.tone}; --count: ${group.notes.length};`}
+          >
+            <div class="border-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3">
+              <h2 id={`${group.id}-map`} class="font-display text-ink text-2xl font-normal">{group.shelf}</h2>
+              <p class="text-ink-muted text-sm">{group.notes.length} {group.notes.length === 1 ? 'note' : 'notes'} · {total} min</p>
+            </div>
+            <ol class="metro-stations">
+              {group.notes.map((note, i) => (
+                <li
+                  data-map-station
+                  data-lang={note.data.lang.toUpperCase()}
+                  data-search={searchText(note)}
+                  class="metro-station"
+                  style={`--i: ${i};`}
+                >
+                  <a href={`/notes/${note.id}/`} class="metro-stop">
+                    <span class="metro-dot" aria-hidden="true"></span>
+                    <span class="metro-num">{String(i + 1).padStart(2, '0')}</span>
+                    <span class="metro-title">{note.data.title}</span>
+                    <span class="metro-meta">{note.data.lang.toUpperCase()} · {minutesOf(note.body)} min</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+      {standalone.length > 0 && (
+        <p class="text-ink-muted text-sm">Standalone notes, outside any series, are in the List view.</p>
+      )}
+    </div>
+
+    {/* Network view: notes are nodes, edges point from a note to what it builds on.
+        Hover or focus a node to light up its chain of prerequisites. */}
+    <div data-view-panel="network" hidden>
+      <p class="text-ink-muted mb-4 text-sm sm:hidden">Scroll sideways to see every shelf.</p>
+      <div class="net-wrap" data-network>
+        {/* Columns sit at --step apart. Wide view widens --step, not the cards. */}
+        <div class="net-canvas" style={`width: calc(${Math.max(groups.length - 1, 0)} * var(--step) + ${NODE_W}px); height: ${netHeight}px;`}>
+          {groups.map((group, col) => (
+            <span class="net-col-label" style={`left: calc(${col} * var(--step));`}>
+              {group.shelf}
+            </span>
+          ))}
+          <svg class="net-svg" width={netWidth} height={netHeight} viewBox={`0 0 ${netWidth} ${netHeight}`} aria-hidden="true">
+            {edges.map((edge) => (
+              <path data-net-edge data-from={edge.from} data-to={edge.to} d={edge.d} class="net-edge" />
+            ))}
+          </svg>
+          {series.map((note) => {
+            const pos = place.get(note.id)!;
+            const group = groups[pos.col];
+            return (
+              <a
+                href={`/notes/${note.id}/`}
+                data-net-node
+                title={note.data.title}
+                data-id={note.id}
+                data-deps={(note.data.builds_on ?? []).join(' ')}
+                data-lang={note.data.lang.toUpperCase()}
+                data-search={searchText(note)}
+                class="net-node"
+                style={`left: calc(${pos.col} * var(--step)); top: ${pos.y}px; width: ${NODE_W}px; height: ${NODE_H}px; --tone: ${group.tone};`}
+              >
+                <span class="net-node-title">{note.data.title}</span>
+                <span class="net-node-meta">{note.data.lang.toUpperCase()} · {minutesOf(note.body)} min</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    {/* Journal view: every note, newest first, grouped by year, in the same rows as the shelves. */}
+    <div data-view-panel="timeline">
+      {timelineYears.map(({ year, items }) => (
+        <section data-year-group class="mt-12 first:mt-0">
+          <h2 class="font-display text-ink border-line border-b pb-3 text-2xl font-normal">{year}</h2>
+          <div>
+            {items.map((note) => (
+              <NoteRow
+                title={note.data.title}
+                topic={note.data.topic}
+                lang={note.data.lang}
+                summary={note.data.summary}
+                slug={note.id}
+                minutes={minutesOf(note.body)}
+                date={dateLabel(note)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <p data-empty hidden class="text-ink-soft mt-8 text-sm leading-relaxed">
+      No notes match these filters.
+    </p>
   </section>
 </BaseLayout>
 
-<script>
-  const shelfSelect = document.querySelector<HTMLSelectElement>('[data-note-shelf]');
-  const languageSelect = document.querySelector<HTMLSelectElement>('[data-note-language]');
-  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-shelf]'));
-  const empty = document.querySelector<HTMLElement>('[data-empty]');
-  function apply() {
-    const shelf = shelfSelect?.value ?? 'all';
-    const language = languageSelect?.value ?? 'all';
-    let visible = 0;
-    for (const row of rows) {
-      const hidden =
-        (shelf !== 'all' && row.dataset.shelf !== shelf) ||
-        (language !== 'all' && row.dataset.lang !== language);
-      row.hidden = hidden;
-      if (!hidden) visible += 1;
-    }
-    if (empty) empty.hidden = visible > 0;
+<style>
+  /* Tabs: text only, with a hairline rule and a thin accent that slides under the active one. */
+  .tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    position: relative;
+    height: 2.75rem;
+    padding: 0;
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+  .tab::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--signal-ink);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .tab:hover {
+    color: var(--ink);
+  }
+  .tab[aria-pressed='true'] {
+    color: var(--ink);
+  }
+  .tab[aria-pressed='true']::after {
+    transform: scaleX(1);
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--signal-ink);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .tabs--sub {
+    border-bottom: 0;
+    gap: 1.25rem;
+  }
+  .tabs--sub .tab {
+    height: 2.25rem;
+    font-size: 0.875rem;
   }
 
-  shelfSelect?.addEventListener('change', apply);
+  /* Wider view: one icon, in the tab row, so it never moves. */
+  .wide-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-right: -0.5rem;
+    color: var(--ink-muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+  .wide-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .wide-btn:hover,
+  .wide-btn[aria-pressed='true'] {
+    color: var(--signal-ink);
+  }
+  .wide-btn:focus-visible {
+    outline: 2px solid var(--signal-ink);
+    outline-offset: 2px;
+  }
+
+  /* Map and network panels stretch between the column width and the wide
+     width. Width, left and translate move together, so the panel grows from
+     the centre of the page. */
+  [data-view-panel='map'],
+  [data-view-panel='network'],
+  [data-view-panel='library'] {
+    position: relative;
+    left: 0;
+    translate: 0 0;
+    width: 100%;
+    transition:
+      width 600ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      left 600ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      translate 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  /* Breaks out of the 720px column and centres on the viewport. */
+  .is-wide {
+    left: 50%;
+    translate: -50% 0;
+    width: min(1120px, 94vw);
+  }
+  /* Wide network: the columns spread further apart. The cards keep their size. */
+  .is-wide .net-canvas {
+    --step: 360px;
+    margin: 0 auto;
+  }
+
+  /* Map: lines are the shelves. Horizontal on wide screens, vertical on phones. */
+  .metro-stations {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    list-style: none;
+    margin: 1.75rem 0 0;
+    padding: 0;
+  }
+  .metro-stations::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--tone);
+    transform-origin: top;
+  }
+  .metro-station {
+    position: relative;
+    padding-left: 2.25rem;
+  }
+  .metro-dot {
+    position: absolute;
+    left: 0;
+    top: 0.2rem;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--paper);
+    border: 2px solid var(--tone);
+    transition: background-color var(--transition-duration-fast) ease;
+  }
+  .metro-stop {
+    display: grid;
+    gap: 0.15rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .metro-num {
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+  }
+  .metro-title {
+    font-family: var(--ff-display);
+    font-size: 1.05rem;
+    line-height: 1.3;
+    text-wrap: balance;
+    transition: color var(--transition-duration-fast) ease;
+  }
+  .metro-meta {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+  .metro-stop:hover .metro-dot,
+  .metro-stop:focus-visible .metro-dot {
+    background: var(--tone);
+  }
+  .metro-stop:hover .metro-title,
+  .metro-stop:focus-visible .metro-title {
+    color: var(--signal-ink);
+  }
+  @media (min-width: 40rem) {
+    .metro-stations {
+      grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+      gap: 1.25rem;
+      padding-top: 0.25rem;
+    }
+    .metro-stations::before {
+      left: 0;
+      right: 0;
+      top: 7px;
+      bottom: auto;
+      width: auto;
+      height: 2px;
+      transform-origin: left;
+    }
+    .metro-station {
+      padding-left: 0;
+      padding-top: 2rem;
+    }
+    .metro-dot {
+      top: 0;
+    }
+  }
+
+  /* Draw-in: only when JS is running and motion is allowed (see script).
+     The line travels with one easing curve; each station rises in at the
+     moment the line reaches it, so the line and the stops read as one motion. */
+  [data-animate] .metro-stations::before {
+    transition: transform 1.6s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  [data-animate] .metro-line:not(.is-drawn) .metro-stations::before {
+    transform: scaleY(0);
+  }
+  @media (min-width: 40rem) {
+    [data-animate] .metro-line:not(.is-drawn) .metro-stations::before {
+      transform: scaleX(0);
+    }
+  }
+  [data-animate] .metro-line:not(.is-drawn) .metro-station {
+    opacity: 0;
+  }
+  [data-animate] .metro-line.is-drawn .metro-station {
+    animation: station-in 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation-delay: calc((var(--i) + 0.5) / var(--count) * 1.4s + 0.15s);
+  }
+  [data-animate] .metro-line.is-drawn .metro-dot {
+    animation: dot-in 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation-delay: calc((var(--i) + 0.5) / var(--count) * 1.4s + 0.15s);
+  }
+  @keyframes station-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dot-in {
+    from {
+      transform: scale(0.4);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  /* Network: one column per shelf. */
+  .net-wrap {
+    overflow-x: auto;
+    margin: 0 -1.5rem;
+    padding: 0 1.5rem 1rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .is-wide .net-wrap {
+    margin: 0;
+    padding: 0 0 1rem;
+  }
+  /* --step is the distance between columns. Registered, so it can transition. */
+  @property --step {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 240px;
+  }
+  .net-canvas {
+    position: relative;
+    --step: 240px;
+    transition: --step 600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .net-col-label {
+    position: absolute;
+    top: 0;
+    font-family: var(--ff-display);
+    font-size: 1.05rem;
+    white-space: nowrap;
+  }
+  .net-svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .net-edge {
+    fill: none;
+    stroke: var(--ink-muted);
+    stroke-width: 1.25;
+    opacity: 0.5;
+    transition:
+      opacity var(--transition-duration-fast) ease,
+      stroke var(--transition-duration-fast) ease;
+  }
+  .net-edge.is-lit {
+    stroke: var(--signal-ink);
+    stroke-width: 2;
+    opacity: 1;
+  }
+  .net-node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.55rem 0.8rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--tone);
+    border-radius: 8px;
+    color: var(--ink);
+    text-decoration: none;
+    transition:
+      opacity var(--transition-duration-fast) ease,
+      border-color var(--transition-duration-fast) ease;
+  }
+  .net-node-title {
+    font-family: var(--ff-display);
+    font-size: 0.95rem;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .net-node-meta {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+  .net-node.is-lit {
+    border-color: var(--tone);
+  }
+  .net-node:focus-visible {
+    outline: 2px solid var(--signal-ink);
+    outline-offset: 3px;
+  }
+  .net-wrap.has-focus .net-node:not(.is-lit) {
+    opacity: 0.35;
+  }
+  .net-wrap.has-focus .net-edge:not(.is-lit) {
+    opacity: 0.12;
+  }
+  .net-node.is-filtered,
+  .net-node.is-filtered.is-lit {
+    opacity: 0.2;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab,
+    .tab::after,
+    .wide-btn,
+    .net-canvas,
+    [data-view-panel='map'],
+    [data-view-panel='network'],
+    [data-view-panel='library'],
+    .metro-dot,
+    .metro-title,
+    .net-edge,
+    .net-node {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const motionOk = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- Views: Shelves (List / Map / Network) or Timeline --------------------
+  const mainButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-main-btn]'));
+  const subButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view-btn]'));
+  const subBar = document.querySelector<HTMLElement>('[data-sub-bar]');
+  const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-view-panel]'));
+  const empty = document.querySelector<HTMLElement>('[data-empty]');
+  let shelfView = 'list'; // remembered, so "Shelves" returns to the last shelf view
+  let current = 'timeline'; // the Journal opens first
+
+  // --- Wider view: one control in the tab row, shown for Map and Network -----
+  const wideBtn = document.querySelector<HTMLButtonElement>('[data-expand]');
+  function syncWide() {
+    if (!wideBtn) return;
+    const canWiden = current === 'map' || current === 'network' || current === 'library';
+    const panel = document.querySelector<HTMLElement>(`[data-view-panel="${current}"]`);
+    const wide = canWiden && (panel?.classList.contains('is-wide') ?? false);
+    wideBtn.hidden = !canWiden;
+    wideBtn.setAttribute('aria-pressed', String(wide));
+    wideBtn.setAttribute('aria-label', wide ? 'Narrower view' : 'Wider view');
+    wideBtn.title = wide ? 'Narrower view' : 'Wider view';
+    const iconWide = wideBtn.querySelector<SVGElement>('[data-icon-wide]');
+    const iconNarrow = wideBtn.querySelector<SVGElement>('[data-icon-narrow]');
+    if (iconWide) iconWide.style.display = wide ? 'none' : '';
+    if (iconNarrow) iconNarrow.style.display = wide ? '' : 'none';
+  }
+  wideBtn?.addEventListener('click', () => {
+    document.querySelector<HTMLElement>(`[data-view-panel="${current}"]`)?.classList.toggle('is-wide');
+    syncWide();
+    followEdges();
+  });
+
+  // The connecting lines are drawn from the card positions, so they are redrawn
+  // every frame while the columns spread. Static paths in the HTML are only a fallback.
+  function followEdges(duration = 650) {
+    const net = document.querySelector<HTMLElement>('[data-network]');
+    if (!net) return;
+    const cards = new Map(
+      Array.from(net.querySelectorAll<HTMLElement>('[data-net-node]')).map((n) => [n.dataset.id ?? '', n]),
+    );
+    const paths = Array.from(net.querySelectorAll<SVGPathElement>('[data-net-edge]'));
+    const draw = () => {
+      for (const path of paths) {
+        const a = cards.get(path.dataset.from ?? '');
+        const b = cards.get(path.dataset.to ?? '');
+        if (!a || !b) continue;
+        const w = a.offsetWidth;
+        const y1 = a.offsetTop + a.offsetHeight / 2;
+        const y2 = b.offsetTop + b.offsetHeight / 2;
+        let d: string;
+        if (a.offsetLeft === b.offsetLeft) {
+          // Same shelf: bracket on the right-hand side, clear of the cards.
+          const x = a.offsetLeft + w;
+          d = `M${x} ${y1} C${x + 44} ${y1} ${x + 44} ${y2} ${x} ${y2}`;
+        } else {
+          const x1 = a.offsetLeft + w;
+          const x2 = b.offsetLeft;
+          const mid = (x1 + x2) / 2;
+          d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
+        }
+        path.setAttribute('d', d);
+      }
+    };
+    const start = performance.now();
+    const tick = (now: number) => {
+      draw();
+      if (now - start < duration) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // --- Filters (search + language), applied to every view --------------------
+  const search = document.querySelector<HTMLInputElement>('[data-note-search]');
+  const languageSelect = document.querySelector<HTMLSelectElement>('[data-note-language]');
+  const shelfGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-shelf-group]'));
+  const yearGroups = Array.from(document.querySelectorAll<HTMLElement>('[data-year-group]'));
+  const stations = Array.from(document.querySelectorAll<HTMLElement>('[data-map-station]'));
+  const mapLines = Array.from(document.querySelectorAll<HTMLElement>('[data-map-line]'));
+  const net = document.querySelector<HTMLElement>('[data-network]');
+  const nodes = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-net-node]'));
+  const listRows = Array.from(document.querySelectorAll<HTMLElement>('[data-view-panel="list"] [data-lang]'));
+  const timelineRows = Array.from(document.querySelectorAll<HTMLElement>('[data-view-panel="timeline"] [data-lang]'));
+  const libraryItems = Array.from(document.querySelectorAll<HTMLElement>('[data-library-item]'));
+
+  const textOf = (el: HTMLElement) => (el.dataset.search ?? el.textContent ?? '').toLowerCase();
+
+  function apply() {
+    const query = (search?.value ?? '').trim().toLowerCase();
+    const language = languageSelect?.value ?? 'all';
+    const matches = (el: HTMLElement) =>
+      (language === 'all' || el.dataset.lang === language) && (query === '' || textOf(el).includes(query));
+    const counts = { list: 0, map: 0, network: 0, timeline: 0, library: 0 };
+
+    for (const item of libraryItems) item.hidden = !matches(item);
+    counts.library = libraryItems.filter((item) => !item.hidden).length;
+
+    for (const row of listRows) row.hidden = !matches(row);
+    counts.list = listRows.filter((row) => !row.hidden).length;
+    for (const group of shelfGroups) {
+      group.hidden = listRows.filter((row) => group.contains(row) && !row.hidden).length === 0;
+    }
+
+    for (const row of timelineRows) row.hidden = !matches(row);
+    counts.timeline = timelineRows.filter((row) => !row.hidden).length;
+    for (const group of yearGroups) {
+      group.hidden = timelineRows.filter((row) => group.contains(row) && !row.hidden).length === 0;
+    }
+
+    for (const station of stations) {
+      const ok = matches(station);
+      station.hidden = !ok;
+      if (ok) counts.map += 1;
+    }
+    for (const line of mapLines) {
+      line.hidden = stations.filter((s) => line.contains(s) && !s.hidden).length === 0;
+    }
+
+    for (const node of nodes) {
+      const ok = matches(node);
+      node.classList.toggle('is-filtered', !ok);
+      if (ok) counts.network += 1;
+    }
+
+    if (empty) empty.hidden = counts[current as keyof typeof counts] > 0;
+  }
+
+  function show(view: string) {
+    current = view;
+    const timeline = view === 'timeline';
+    if (!timeline) shelfView = view;
+    for (const button of mainButtons) {
+      button.setAttribute('aria-pressed', String((button.dataset.mainBtn === 'timeline') === timeline));
+    }
+    if (subBar) subBar.hidden = timeline;
+    for (const button of subButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.viewBtn === shelfView));
+    }
+    for (const panel of panels) {
+      panel.hidden = panel.dataset.viewPanel !== view;
+    }
+    syncWide();
+    if (view === 'network') followEdges(0);
+    apply();
+  }
+
+  for (const button of mainButtons) {
+    button.addEventListener('click', () => {
+      show(button.dataset.mainBtn === 'timeline' ? 'timeline' : shelfView);
+    });
+  }
+  for (const button of subButtons) {
+    button.addEventListener('click', () => show(button.dataset.viewBtn ?? 'list'));
+  }
+  search?.addEventListener('input', apply);
   languageSelect?.addEventListener('change', apply);
+
+  // --- Map: lines draw in when they scroll into view ----------------------
+  const mapRoot = document.querySelector<HTMLElement>('[data-view-panel="map"]');
+  if (mapRoot && motionOk) {
+    mapRoot.setAttribute('data-animate', '');
+    const lines = Array.from(mapRoot.querySelectorAll<HTMLElement>('[data-map-line]'));
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-drawn');
+              observer.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.2 },
+      );
+      for (const line of lines) observer.observe(line);
+    } else {
+      for (const line of lines) line.classList.add('is-drawn');
+    }
+  }
+
+  // --- Network: hover or focus a note to light up what it builds on --------
+  if (net) {
+    const deps = new Map(nodes.map((n) => [n.dataset.id ?? '', (n.dataset.deps ?? '').split(' ').filter(Boolean)]));
+    const edges = Array.from(net.querySelectorAll<SVGPathElement>('[data-net-edge]'));
+
+    // The note plus everything it builds on, transitively.
+    const chainOf = (id: string) => {
+      const seen = new Set<string>([id]);
+      const stack = [id];
+      while (stack.length) {
+        for (const dep of deps.get(stack.pop() ?? '') ?? []) {
+          if (!seen.has(dep)) {
+            seen.add(dep);
+            stack.push(dep);
+          }
+        }
+      }
+      return seen;
+    };
+
+    const light = (id: string | null) => {
+      const chain = id ? chainOf(id) : new Set<string>();
+      net.classList.toggle('has-focus', id !== null);
+      for (const node of nodes) node.classList.toggle('is-lit', chain.has(node.dataset.id ?? ''));
+      for (const edge of edges) {
+        edge.classList.toggle('is-lit', chain.has(edge.dataset.from ?? '') && chain.has(edge.dataset.to ?? ''));
+      }
+    };
+
+    for (const node of nodes) {
+      const id = node.dataset.id ?? null;
+      node.addEventListener('pointerenter', () => light(id));
+      node.addEventListener('pointerleave', () => light(null));
+      node.addEventListener('focus', () => light(id));
+      node.addEventListener('blur', () => light(null));
+    }
+  }
+
+  apply();
 </script>

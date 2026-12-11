@@ -1,0 +1,659 @@
+---
+// The Library: every note as a book on one shelf. Click a book to pull it out;
+// it turns to show its cover, and the note's summary appears under the shelf.
+//
+// Geometry follows a 3D bookshelf: each book is a small box. Its spine is the
+// front face, and its cover is folded out from the spine's right edge. Opening
+// pulls the book toward the reader, then turns it about its middle.
+export interface LibraryBook {
+  id: string;
+  title: string;
+  summary: string;
+  group: string;
+  tone: string;
+  thickness: number;
+  /** Book height in px, at most HEIGHT. Books stand on the same base. */
+  height: number;
+  meta: string;
+  href: string;
+  lang: string;
+  search: string;
+  number: string;
+}
+
+interface Props {
+  books: LibraryBook[];
+}
+
+const { books } = Astro.props;
+const HEIGHT = 288;
+const coverOf = (height: number) => Math.round(height * 0.68);
+---
+
+<div class="library" data-library data-height={HEIGHT}>
+  <div class="library-frame" data-frame>
+    <div class="library-fit" data-fit>
+      {/* The board the books stand on. Its top edge is the books' base, so it scales with them. */}
+      <div class="library-board" data-board aria-hidden="true" style={`top: ${HEIGHT}px;`}></div>
+      <ul class="library-row" data-row aria-label="Library">
+        {books.map((book) => (
+          <li
+            class="book"
+            data-library-item
+            data-lang={book.lang}
+            data-search={book.search}
+            data-thickness={book.thickness}
+            data-cover={coverOf(book.height)}
+            data-group={book.group}
+            data-tone={book.tone}
+            data-title={book.title}
+            data-summary={book.summary}
+            data-meta={book.meta}
+            data-href={book.href}
+            style={`--t: ${book.thickness}px; --h: ${book.height}px; --cover: ${coverOf(book.height)}px; --tone: ${book.tone}; top: ${HEIGHT - book.height}px;`}
+          >
+            <div class="book-pull">
+              <span class="book-shadow" aria-hidden="true"></span>
+              <div class="book-tilt" data-tilt>
+                <div class="book-turn">
+                  <div class="book-spine" aria-hidden="true">
+                    <span class="spine-num">{book.number}</span>
+                    <span class="spine-title">{book.title}</span>
+                    <span class="spine-rim"></span>
+                    <span class="shade shade-spine"></span>
+                  </div>
+                  <div class="book-cover" aria-hidden="true">
+                    <div class="cover-head">
+                      <span class="cover-group">{book.group}</span>
+                    </div>
+                    <div class="cover-body">
+                      <span class="cover-title" data-long={book.title.length > 44 ? '' : undefined}>{book.title}</span>
+                    </div>
+                    <div class="cover-foot">{book.meta}</div>
+                    <span class="cover-hinge"></span>
+                    <span class="shade shade-cover"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="book-hit"
+              data-hit
+              aria-expanded="false"
+              aria-label={`${book.group}: ${book.title}`}
+            ></button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <p class="library-hint">Click a book to take it out. Arrow keys move along the shelf.</p>
+
+  <div class="book-detail" data-detail hidden>
+    <p class="detail-group" data-detail-group></p>
+    <h3 class="detail-title" data-detail-title></h3>
+    <p class="detail-summary" data-detail-summary></p>
+    <div class="detail-foot">
+      <span class="detail-meta" data-detail-meta></span>
+      <a class="detail-link" data-detail-link href="#">Read this note →</a>
+    </div>
+  </div>
+</div>
+
+<style>
+  .library {
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* Room above the shelf for a pulled book; the frame scales with the shelf. */
+  .library-frame {
+    position: relative;
+    width: 100%;
+    margin-top: 1.5rem;
+  }
+  .library-fit {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 288px;
+    transform: translateY(-50%) scale(var(--fit, 1));
+    transform-origin: 0 50%;
+  }
+  /* A flat board with a hairline top, like the shelves elsewhere on the site. */
+  .library-board {
+    position: absolute;
+    height: 14px;
+    background: #dcd3c0;
+    border-top: 1px solid #cdc2aa;
+    border-radius: 0 0 2px 2px;
+    pointer-events: none;
+  }
+  .library-row {
+    position: relative;
+    width: 0;
+    height: 288px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    perspective: 1600px;
+    perspective-origin: 0 50%;
+  }
+
+  /* Each book: slides along the shelf, and is a 3D box inside. */
+  .book {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--t);
+    height: var(--h);
+    transform-style: preserve-3d;
+    transition: transform 0.5s var(--ease-out);
+  }
+  .book[hidden] {
+    display: none;
+  }
+  .book-pull {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: 50% 100% 0;
+    pointer-events: none;
+    transition: transform 0.42s var(--ease-out);
+  }
+  .book.is-open .book-pull {
+    transform: translate3d(0, 0, 40px);
+  }
+  .book.is-lifted .book-pull {
+    transform: translate3d(0, -8px, 10px) rotateX(-5deg);
+  }
+  .book.is-closing .book-pull {
+    transition-delay: 0.08s;
+  }
+  .book-tilt {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: calc(var(--cover) / 2) 50% 0;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 0.3s var(--ease-out);
+  }
+  /* Turn: the spine swings away and the cover comes round to face the reader. */
+  .book-turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: calc(var(--t) / 2) 50% calc(var(--cover) / -2);
+    transition: transform 0.5s var(--ease-out);
+  }
+  .book.is-open .book-turn {
+    transform: translate3d(calc((var(--cover) - var(--t)) / 2), 0, calc((var(--cover) - var(--t)) / 2))
+      rotateY(-90deg);
+    transition-delay: 0.08s;
+  }
+
+  .book-spine,
+  .book-cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    backface-visibility: hidden;
+    color: var(--ink);
+  }
+  .book-spine {
+    width: var(--t);
+    height: var(--h);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.75rem 0;
+    background: var(--tone);
+    border-radius: 2px;
+  }
+  /* Head and tail rules, as on a bound spine. */
+  .book-spine::before,
+  .book-spine::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px solid rgba(20, 20, 19, 0.2);
+  }
+  .book-spine::before {
+    top: 8px;
+  }
+  .book-spine::after {
+    bottom: 8px;
+  }
+  .spine-num {
+    position: relative;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    opacity: 0.9;
+  }
+  .spine-title {
+    position: relative;
+    margin-top: 0.9rem;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-inline-size: 220px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--ff-display);
+    font-size: 1.02rem;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  /* Flat edges: a hairline on each side of the spine, like the cards on the site. */
+  .spine-rim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow:
+      inset 1px 0 0 rgba(20, 20, 19, 0.14),
+      inset -1px 0 0 rgba(0, 0, 0, 0.1);
+  }
+
+  /* The cover is a printed card: a block in the group's colour at the head, the title
+     on the paper below, and a footer line above a hairline. Type scales with the cover's
+     width (container units), so a narrow book's title is set as small as a wide one's. */
+  .book-cover {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    width: var(--cover);
+    height: var(--h);
+    overflow: hidden;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+    text-align: left;
+    transform-origin: 0 50%;
+    transform: translateX(var(--t)) rotateY(90deg);
+  }
+  .cover-head {
+    flex: 0 0 34%;
+    padding: 0.9rem 1rem 0 1.25rem;
+    background: var(--tone);
+    color: var(--ink);
+  }
+  .cover-group {
+    position: relative;
+    font-size: 0.78rem;
+    line-height: 1.3;
+    opacity: 0.92;
+  }
+  .cover-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.9rem 1rem 0 1.25rem;
+  }
+  .cover-title {
+    position: relative;
+    display: -webkit-box;
+    font-family: var(--ff-display);
+    font-size: clamp(0.95rem, 13cqi, 1.5rem);
+    line-height: 1.2;
+    color: var(--ink);
+    text-wrap: balance;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  /* Long titles step down a size so they fit the head-to-foot body. */
+  .cover-title[data-long] {
+    font-size: clamp(0.85rem, 10cqi, 1.2rem);
+  }
+  .cover-foot {
+    flex: 0 0 auto;
+    margin: 0 1rem 0.85rem 1.25rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+  /* The cover's spine edge: a solid band in the group's colour. */
+  .cover-hinge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: var(--tone);
+    pointer-events: none;
+  }
+
+  /* Shading as each face turns side-on: the closed cover is in shadow, the open spine is. */
+  /* Shade is the site's ink, faintly, so a turned face sits back on the paper. */
+  .shade {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s var(--ease-out);
+  }
+  .book.is-open .shade-spine {
+    opacity: 0.28;
+  }
+  .book:not(.is-open) .shade-cover {
+    opacity: 0.12;
+  }
+
+  /* Soft pool under the open book. */
+  .book-shadow {
+    position: absolute;
+    left: 0;
+    top: calc(var(--h) - 12px);
+    width: var(--cover);
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(20, 20, 19, 0.14);
+    filter: blur(3px);
+    opacity: 0;
+    transform: translateZ(-2px) scaleX(0.6);
+    transition:
+      opacity 0.42s var(--ease-out),
+      transform 0.42s var(--ease-out);
+  }
+  .book.is-open .book-shadow {
+    opacity: 1;
+    transform: translateZ(-2px) scaleX(1);
+  }
+
+  /* The hit area: a flat button over the spine, or over the cover when open. */
+  .book-hit {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--t);
+    height: var(--h);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    outline: none;
+  }
+  .book.is-open .book-hit {
+    width: var(--cover);
+  }
+  .book-hit:focus-visible {
+    outline: 2px solid var(--signal-ink);
+    outline-offset: 2px;
+  }
+
+  .library-hint {
+    margin: 1rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+
+  /* The note's details, under the shelf. */
+  .book-detail {
+    max-width: 36rem;
+    margin-top: 1.5rem;
+    padding: 1.5rem 1.6rem 1.4rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--detail-tone, var(--signal));
+    border-radius: 4px 10px 10px 4px;
+  }
+  .book-detail.is-in {
+    animation: detail-in 0.45s var(--ease-out) 0.3s both;
+  }
+  @keyframes detail-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .detail-group {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+  .detail-title {
+    margin: 0.35rem 0 0;
+    font-family: var(--ff-display);
+    font-weight: 400;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .detail-summary {
+    margin: 0.6rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+  .detail-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 1.1rem;
+  }
+  .detail-meta {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+  .detail-link {
+    font-size: 0.95rem;
+    color: var(--signal-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .book,
+    .book-pull,
+    .book-tilt,
+    .book-turn,
+    .shade,
+    .book-shadow {
+      transition: none;
+    }
+    .book-detail.is-in {
+      animation: none;
+    }
+    /* Reduced motion: books stay on the shelf; the open one just shows its details. */
+    .book.is-open .book-turn,
+    .book.is-open .book-pull {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  // Layout, pulling out and tilt for the Library. The shelf is laid out from the
+  // books that are visible, so filters reflow it; a book that a filter hides closes.
+  const GAP = 3;
+  const OPEN_GAP = 16;
+  // Extra room either side of a hovered book, in px.
+  const HOVER_GAP = 10;
+  const MAX_TILT = 6;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  for (const root of Array.from(document.querySelectorAll<HTMLElement>('[data-library]'))) {
+    const height = Number(root.dataset.height);
+    // Each book has its own height, so its cover width is its own too.
+    const coverOf = (el: HTMLElement) => Number(el.dataset.cover);
+    const frame = root.querySelector<HTMLElement>('[data-frame]');
+    const fit = root.querySelector<HTMLElement>('[data-fit]');
+    const board = root.querySelector<HTMLElement>('[data-board]');
+    const row = root.querySelector<HTMLElement>('[data-row]');
+    const detail = root.querySelector<HTMLElement>('[data-detail]');
+    if (!frame || !fit || !row || !detail) continue;
+    const card: HTMLElement = detail;
+    const frameEl: HTMLElement = frame;
+    const fitEl: HTMLElement = fit;
+    const items = Array.from(row.querySelectorAll<HTMLElement>('[data-library-item]'));
+    const thickness = (el: HTMLElement) => Number(el.dataset.thickness);
+    let openItem: HTMLElement | null = null;
+    // The book under the pointer. Its neighbours open a gap for it, then close again.
+    let hovered: HTMLElement | null = null;
+
+    function layout() {
+      const visible = items.filter((item) => !item.hidden);
+      const slots = new Map<HTMLElement, number>();
+      let x = 0;
+      let closedWidth = 0;
+      visible.forEach((el, i) => {
+        const isOpen = el === openItem;
+        if (i > 0) {
+          const before = visible[i - 1];
+          let gap = isOpen || before === openItem ? OPEN_GAP : GAP;
+          if (hovered && hovered !== openItem && (el === hovered || before === hovered)) gap += HOVER_GAP;
+          x += gap;
+          closedWidth += GAP;
+        }
+        slots.set(el, x);
+        x += isOpen ? coverOf(el) : thickness(el);
+        closedWidth += thickness(el);
+      });
+      // Centre the row on the frame, as the reference shelf does.
+      for (const el of visible) {
+        el.style.transform = `translateX(${(slots.get(el) ?? 0) - x / 2}px)`;
+      }
+      // Shrink the whole shelf only when the closed books do not fit the column.
+      const scale = closedWidth > 0 ? Math.min(1, frameEl.clientWidth / closedWidth) : 1;
+      fitEl.style.setProperty('--fit', String(scale));
+      frameEl.style.height = `${(height + 64) * scale}px`;
+      // The board runs the full width of the frame, measured in the shelf's own units.
+      if (board) {
+        const width = frameEl.clientWidth / scale;
+        board.style.width = `${width}px`;
+        board.style.left = `${-width / 2}px`;
+      }
+    }
+
+    function fillDetail(item: HTMLElement) {
+      card.style.setProperty('--detail-tone', item.dataset.tone ?? '');
+      const set = (sel: string, text: string) => {
+        const node = card.querySelector<HTMLElement>(sel);
+        if (node) node.textContent = text;
+      };
+      set('[data-detail-group]', item.dataset.group ?? '');
+      set('[data-detail-title]', item.dataset.title ?? '');
+      set('[data-detail-summary]', item.dataset.summary ?? '');
+      set('[data-detail-meta]', item.dataset.meta ?? '');
+      const link = card.querySelector<HTMLAnchorElement>('[data-detail-link]');
+      if (link) link.href = item.dataset.href ?? '#';
+    }
+
+    function setOpen(next: HTMLElement | null) {
+      const prev = openItem;
+      if (prev === next) return;
+      if (prev) {
+        prev.classList.remove('is-open');
+        prev.classList.add('is-closing');
+        prev.style.zIndex = '2';
+        // Keep the returning book above its neighbours until it is seated.
+        window.setTimeout(() => {
+          if (!prev.classList.contains('is-open')) {
+            prev.classList.remove('is-closing');
+            prev.style.zIndex = '';
+          }
+        }, 900);
+      }
+      openItem = next;
+      for (const el of items) {
+        el.querySelector<HTMLButtonElement>('[data-hit]')?.setAttribute('aria-expanded', String(el === next));
+      }
+      if (next) {
+        next.classList.remove('is-closing');
+        next.classList.add('is-open');
+        next.style.zIndex = '3';
+        fillDetail(next);
+        card.hidden = false;
+        card.classList.remove('is-in');
+        void card.offsetWidth;
+        card.classList.add('is-in');
+      } else {
+        card.hidden = true;
+      }
+      layout();
+    }
+
+    function tilt(event: PointerEvent, el: HTMLElement) {
+      const tiltEl = el.querySelector<HTMLElement>('[data-tilt]');
+      if (!tiltEl || el !== openItem || event.pointerType !== 'mouse' || reduce) return;
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      if (!rect.width) return;
+      const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+      tiltEl.style.setProperty('--tilt-y', `${(px - 0.5) * 2 * MAX_TILT}deg`);
+      tiltEl.style.setProperty('--tilt-x', `${(0.5 - py) * 2 * MAX_TILT}deg`);
+    }
+
+    function untilt(el: HTMLElement) {
+      const tiltEl = el.querySelector<HTMLElement>('[data-tilt]');
+      tiltEl?.style.setProperty('--tilt-x', '0deg');
+      tiltEl?.style.setProperty('--tilt-y', '0deg');
+    }
+
+    for (const el of items) {
+      const hit = el.querySelector<HTMLButtonElement>('[data-hit]');
+      if (!hit) continue;
+      hit.addEventListener('click', () => setOpen(openItem === el ? null : el));
+      hit.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        if (el !== openItem) el.classList.add('is-lifted');
+        if (hovered !== el) {
+          hovered = el;
+          layout();
+        }
+      });
+      hit.addEventListener('pointerleave', () => {
+        el.classList.remove('is-lifted');
+        untilt(el);
+        if (hovered === el) {
+          hovered = null;
+          layout();
+        }
+      });
+      hit.addEventListener('pointermove', (e) => tilt(e, el));
+    }
+
+    // Arrow keys move along the visible books; Escape puts the open book back.
+    row.addEventListener('keydown', (event) => {
+      const hits = items
+        .filter((item) => !item.hidden)
+        .map((item) => item.querySelector<HTMLButtonElement>('[data-hit]'))
+        .filter((hit): hit is HTMLButtonElement => Boolean(hit));
+      const at = hits.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        if (at === -1 || hits.length === 0) return;
+        event.preventDefault();
+        const step = event.key === 'ArrowRight' ? 1 : -1;
+        hits[(at + step + hits.length) % hits.length].focus();
+      } else if (event.key === 'Escape' && openItem) {
+        const back = openItem.querySelector<HTMLButtonElement>('[data-hit]');
+        setOpen(null);
+        back?.focus();
+      }
+    });
+
+    // A book hidden by a filter closes; any change in visibility reflows the shelf.
+    new MutationObserver(() => {
+      if (openItem && openItem.hidden) setOpen(null);
+      layout();
+    }).observe(row, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+    new ResizeObserver(() => layout()).observe(frameEl);
+    layout();
+  }
+</script>

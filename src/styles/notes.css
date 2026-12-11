@@ -359,6 +359,217 @@ a.fig-ref {
   }
 }
 
+/* --- Code copy: a small label in the corner of each code block. Shown on
+   hover and focus; always visible on touch screens, where there is no hover. --- */
+.note-page pre {
+  position: relative;
+}
+.note-page .code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-family: var(--ff-body);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--transition-duration-fast) ease,
+    color var(--transition-duration-fast) ease,
+    border-color var(--transition-duration-fast) ease;
+}
+.note-page pre:hover .code-copy,
+.note-page .code-copy:focus-visible {
+  opacity: 1;
+}
+.note-page .code-copy:hover {
+  color: var(--signal-ink);
+  border-color: var(--signal);
+}
+@media (hover: none) {
+  .note-page .code-copy {
+    opacity: 1;
+  }
+}
+
+/* --- Prerequisites and unlocks: quiet links under the title and after the text. --- */
+.note-links a {
+  color: var(--signal-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* --- Shelf: one quiet line with the position; opens to the list of notes on the shelf. --- */
+.shelf-strip {
+  margin: 0 0 2.25rem;
+  border-left: 3px solid var(--tone);
+  padding-left: 0.9rem;
+}
+.shelf-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--transition-duration-fast) ease;
+}
+.shelf-summary::-webkit-details-marker {
+  display: none;
+}
+.shelf-summary::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.2rem;
+  border-right: 1.5px solid var(--ink-soft);
+  border-bottom: 1.5px solid var(--ink-soft);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--transition-duration-fast) ease;
+}
+.shelf-strip[open] > .shelf-summary::after {
+  transform: rotate(-135deg) translateY(-1px);
+}
+.shelf-summary:hover {
+  color: var(--signal-ink);
+}
+.shelf-summary:focus-visible {
+  outline: 2px solid var(--signal-ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.shelf-count {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+.shelf-list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shelf-item {
+  display: flex;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  align-items: center;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color var(--transition-duration-fast) ease;
+}
+.shelf-item:hover {
+  color: var(--signal-ink);
+}
+.shelf-item[aria-current='page'] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.shelf-num {
+  min-width: 1.2rem;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+.shelf-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.shelf-all:hover {
+  color: var(--signal-ink);
+}
+
+/* --- Previous and next: two cards side by side on wide screens, stacked on phones. --- */
+.note-cards {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .note-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Resume: offered at the top when this note was left part-way down. --- */
+.resume {
+  margin: -1rem 0 2rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.resume a {
+  color: var(--signal-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* --- Time left: a small pill that follows the reading progress. --- */
+.time-left {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+/* --- End of note: a larger card for what comes next, with the previous note as a quiet link. --- */
+.next-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1.25rem 1.35rem;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition:
+    border-color var(--transition-duration-fast) ease,
+    background-color var(--transition-duration-fast) ease;
+}
+.next-card:hover {
+  border-color: var(--signal);
+  background: var(--surface);
+}
+.next-card:hover .next-title {
+  color: var(--signal-ink);
+}
+.next-kicker {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+.next-title {
+  font-family: var(--ff-display);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-wrap: balance;
+  transition: color var(--transition-duration-fast) ease;
+}
+.next-summary {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* --- Print: a masthead on the first page and a running footer on every page. --- */
 .note-print-head {
   display: none;
@@ -384,7 +595,11 @@ a.fig-ref {
 
   .reading-progress,
   .toc-float,
-  .note-page .heading-anchor {
+  .time-left,
+  .shelf-strip,
+  .resume,
+  .note-page .heading-anchor,
+  .note-page .code-copy {
     display: none !important;
   }
 

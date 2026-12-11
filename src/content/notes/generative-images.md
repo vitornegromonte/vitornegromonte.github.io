@@ -3,6 +3,9 @@ title: "Modelos Generativos para Imagem"
 keyword: "Image Generation"
 topic: "VAE, GAN, Diffusion e Style Transfer"
 lang: "PT"
+shelf: "Generative Models"
+order: 1
+builds_on: ["intro-neural-networks"]
 updated: "2026-11-23"
 summary: "Uma visão geral sobre style transfer, autoencoders, VAEs, GANs, e modelos de difusão para geração de imagens."
 ---

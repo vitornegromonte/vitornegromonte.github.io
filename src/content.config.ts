@@ -55,7 +55,15 @@ const notes = defineCollection({
     lang: z.string(),
     keyword: z.string().optional(),
     summary: z.string().optional(),
-    // Optional "last revised" date: sets the note's order and its RSS pubDate.
+    // Shelf groups related notes into a reading path (see SHELF_ORDER in lib/sort-notes.ts).
+    shelf: z.string().optional(),
+    // Position within the shelf, 1 = read first. Unnumbered notes follow the numbered ones.
+    order: z.number().int().positive().optional(),
+    // For standalone notes (no shelf): groups them in the Library view, e.g. "NLP".
+    category: z.string().optional(),
+    // Ids of the notes this one builds on; drawn as edges in the network view.
+    builds_on: z.array(z.string()).default([]),
+    // Optional "last revised" date: shown on the note page and in its RSS pubDate.
     updated: z.coerce.date().optional(),
     // Byline for print. Defaults to the site name when omitted.
     authors: z.array(z.string()).optional(),
