@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/Button.astro';
+import LeanJaxBanner from '@/components/LeanJaxBanner.astro';
 
 export async function getStaticPaths() {
   const entries = (await getCollection('work', ({ data }) => !data.draft)).sort(
@@ -61,6 +62,7 @@ const repoDuplicate = Boolean(projectUrl && repoUrl && projectUrl === repoUrl);
     {/* Optional detail sections live in the same prose flow as the body, so
         headings and paragraphs share one editorial system. */}
     <div class="prose project-prose mt-10">
+      {entry.id === 'leanjax' && <LeanJaxBanner />}
       {problem && (
         <>
           <h2>Problem</h2>

@@ -14,10 +14,6 @@ category: "Machine Learning Systems"
 abstract: "A functional, shape-aware, progressively verified tensor framework in Lean 4, inspired by Google's JAX."
 ---
 
-```
-           L E A N · J λ X           
-```
-
 **A functional, shape-aware, progressively verified tensor framework in Lean 4, inspired by JAX.**
 
 > **Status: early development.** The tensor core exists and is tested. Numerical operations

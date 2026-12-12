@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 800">
+  <defs>
+    <style>
+      .cls-1{font-family:Cambria, serif;font-size:399.606px;fill:#000000}
+      .cls-2{font-family:&apos;JetBrains Mono&apos;, monospace;font-size:399.606px;font-weight:800;fill:#222023}
+      .cls-3{fill:#4c6570}
+      .cls-4{fill:#1a1a1a}
+    </style>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <g>
+      <text transform="matrix(0.751 0 0 0.751 59.38 509.204)" x="0" y="0" xml:space="preserve" class="cls-1"><tspan x="0" y="0">Lean</tspan></text>
+      <text transform="matrix(0.751 0 0 0.751 680.62 508)" x="0" y="0" xml:space="preserve" class="cls-2"><tspan x="0" y="0">J</tspan><tspan x="239.764" y="0" class="cls-3">λ</tspan><tspan x="479.528" y="0" class="cls-4">X</tspan></text>
+    </g>
+  </g>
+</svg>
