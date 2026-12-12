@@ -9,6 +9,7 @@ url: "https://github.com/vitornegromonte/trading-bot"
 repo: "https://github.com/vitornegromonte/trading-bot"
 featured: false
 draft: false
+status: "complete"
 category: "College Project"
 abstract: "C++ trading bot for automated cryptocurrency and stock market transactions."
 ---

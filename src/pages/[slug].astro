@@ -60,7 +60,7 @@ const repoDuplicate = Boolean(projectUrl && repoUrl && projectUrl === repoUrl);
 
     {/* Optional detail sections live in the same prose flow as the body, so
         headings and paragraphs share one editorial system. */}
-    <div class="prose mt-10">
+    <div class="prose project-prose mt-10">
       {problem && (
         <>
           <h2>Problem</h2>
@@ -118,3 +118,26 @@ const repoDuplicate = Boolean(projectUrl && repoUrl && projectUrl === repoUrl);
     )}
   </article>
 </BaseLayout>
+
+<style is:global>
+  /* Project text art (such as the LeanJAX banner) scales with the screen, and
+     scrolls sideways rather than breaking the column when it still doesn't fit. */
+  /* Box-drawing art needs tight rows and exact monospace cells to join up, so the
+     site's looser code-block spacing is reset here. */
+  .project-prose pre {
+    font-family: var(--ff-mono), ui-monospace, monospace;
+    font-size: clamp(0.6rem, 2.3vw, 0.85rem);
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .project-prose pre code {
+    font-size: 1em;
+    line-height: 1;
+    letter-spacing: 0;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+</style>

@@ -18,6 +18,8 @@ const work = defineCollection({
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
     category: z.string().optional(),
+    // Shown as a small label on the Projects list. Leave out to show no label.
+    status: z.enum(['active', 'archived', 'complete']).optional(),
     // Optional detail-page sections; rendered only when present.
     problem: z.string().optional(),
     approach: z.string().optional(),

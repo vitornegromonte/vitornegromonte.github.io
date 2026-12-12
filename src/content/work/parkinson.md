@@ -9,6 +9,7 @@ url: "https://github.com/vitornegromonte/CPNE2024"
 repo: "https://github.com/vitornegromonte/CPNE2024"
 featured: false
 draft: false
+status: "complete"
 category: "Computer Vision"
 abstract: "Created a CNN model for exploratory Parkinson's disease screening using spiral-drawing images from a public benchmark. Campus Party 2024 Keynote"
 ---

@@ -10,6 +10,7 @@ url: "https://github.com/vitornegromonte/ml-notes"
 repo: "https://github.com/vitornegromonte/ml-notes"
 featured: false
 draft: false
+status: "active"
 category: "Study"
 abstract: "Personal machine learning and deep learning study notes, written in LaTeX using Edward Tufte style."
 ---------------------------------------------------------------------------------------------------------------

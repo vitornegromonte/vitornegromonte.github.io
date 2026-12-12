@@ -6,6 +6,8 @@ import SectionHeading from '@/components/SectionHeading.astro';
 import { SITE } from '@/site.config';
 import { experience, education, teaching, awards, extracurricular, skills } from '@/utils/cv.mjs';
 
+// Newest first; the venue and year come straight from each publication's file.
+const publications = (await getCollection('publications')).sort((a, b) => Number(b.data.year) - Number(a.data.year));
 const aboutEntries = await getCollection('about');
 const about = aboutEntries[0];
 if (!about) throw new Error('Missing src/content/about/index.md');
@@ -36,15 +38,14 @@ const { role, interests, tools } = about.data;
       <p class="text-ink-soft text-sm leading-relaxed">{interests.join(', ')}</p>
     </div>
 
-    <div class="mt-8">
-      <h2 class="text-ink mb-2 text-base font-semibold">Tools</h2>
-      <p class="text-ink-soft text-sm leading-relaxed">{tools.join(', ')}</p>
-    </div>
-
     <div class="mt-10 flex flex-wrap gap-3">
       <Button href="/cv">Full CV →</Button>
       <Button href={`mailto:${SITE.email}`} variant="ghost">Get in touch</Button>
     </div>
+
+    <h2 class="font-display text-ink mt-20 max-w-xl text-3xl leading-[1.08] text-balance sm:text-4xl">
+      Curriculum Vitae
+    </h2>
 
     <div class="mt-20">
       <SectionHeading eyebrow="Experience" />
@@ -87,6 +88,21 @@ const { role, interests, tools } = about.data;
               {item.roles.map((r) => (
                 <span class="text-ink-soft block text-sm">{r.role} ({r.period})</span>
               ))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="mt-14">
+      <SectionHeading eyebrow="Publications" />
+      <div>
+        {publications.map((item) => (
+          <div class="grid grid-cols-1 gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:gap-6">
+            <span class="text-ink-muted text-sm">{item.data.year}</span>
+            <span>
+              <span class="text-ink block text-sm font-medium">{item.data.title}</span>
+              <span class="text-ink-soft block text-sm">{item.data.venue}</span>
             </span>
           </div>
         ))}

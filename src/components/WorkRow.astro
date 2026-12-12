@@ -7,32 +7,95 @@ interface Props {
 }
 
 const { entry, showYear = true } = Astro.props;
-const { title, summary, date, category, featured } = entry.data;
+const { title, summary, date, category, featured, tags, repo, status } = entry.data;
 
 const year = date.getUTCFullYear();
+const statusLabel = { active: 'Active', archived: 'Archived', complete: 'Complete' } as const;
+const searchText = [title, summary, ...tags].join(' ').toLowerCase();
 ---
 
-<a
-  href={`/${entry.id}`}
+<div
   data-category={category ?? ''}
-  class="group relative grid grid-cols-[1fr_auto] items-start gap-5 py-6 transition-colors sm:gap-6 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-signal after:transition-transform after:duration-move after:ease-smooth after:content-[''] motion-safe:pointer-fine:group-hover:after:scale-x-100"
+  data-search={searchText}
+  class="group relative grid grid-cols-[1fr_auto] items-start gap-5 py-6 sm:gap-6 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-signal after:transition-transform after:duration-move after:ease-smooth after:content-[''] motion-safe:pointer-fine:group-hover:after:scale-x-100"
 >
-  <span class="min-w-0">
-    <span class="text-ink-muted block text-sm">
-      {featured ? 'Featured · ' : ''}{showYear ? `${year}${category ? ' · ' : ''}` : ''}{category ?? ''}
-    </span>
-    <span class="font-display text-ink group-hover:text-signal-ink mt-1.5 block text-xl leading-snug text-pretty transition-colors sm:text-2xl">
+  <div class="min-w-0">
+    <p class="text-ink-muted flex flex-wrap items-center gap-x-2 text-sm">
+      <span>{featured ? 'Featured · ' : ''}{showYear ? `${year}${category ? ' · ' : ''}` : ''}{category ?? ''}</span>
+      {
+        status && (
+          <span class="inline-flex items-center gap-1.5">
+            <span aria-hidden="true">·</span>
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              {status === 'active' && <circle cx="12" cy="12" r="4.5" fill="currentColor" />}
+              {status === 'complete' && (
+                <path
+                  d="M5 12.5l4.5 4.5L19 7.5"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              )}
+              {status === 'archived' && (
+                <path
+                  d="M4 7.5h16v3H4zM5.5 10.5V19h13v-8.5M10 14h4"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              )}
+            </svg>
+            <span>{statusLabel[status]}</span>
+          </span>
+        )
+      }
+    </p>
+    <a
+      href={`/${entry.id}`}
+      class="font-display text-ink group-hover:text-signal-ink mt-1.5 block text-xl leading-snug text-pretty transition-colors after:absolute after:inset-0 after:content-[''] sm:text-2xl"
+    >
       {title}
-    </span>
-    <span class="text-ink-soft mt-1.5 block text-sm leading-relaxed line-clamp-2">{summary}</span>
-  </span>
+    </a>
+    <p class="text-ink-soft mt-1.5 text-sm leading-relaxed line-clamp-2">{summary}</p>
+    {
+      tags.length > 0 && (
+        <ul class="text-ink-muted mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          {tags.map((tag) => (
+            <li>{tag}</li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
 
-  <span class="flex items-center pt-1">
+  <div class="flex flex-col items-end gap-3 pt-1">
     <span
       aria-hidden="true"
       class="text-ink-muted transition-[translate,color] duration-move ease-smooth motion-safe:pointer-fine:group-hover:translate-x-1 group-hover:text-signal-ink"
     >
       →
     </span>
-  </span>
-</a>
+    {
+      repo && (
+        <a
+          href={repo}
+          aria-label="View code"
+          title="View code"
+          class="text-ink-soft hover:text-signal-ink relative z-10 transition-colors"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+      )
+    }
+  </div>
+</div>

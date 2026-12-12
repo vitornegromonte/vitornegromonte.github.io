@@ -8,8 +8,9 @@ date: 2025-04-01
 tags: ['Python', 'NLP', 'FastAPI']
 url: "https://github.com/vitornegromonte/mars"
 repo: "https://github.com/vitornegromonte/mars"
-featured: true
+featured: false
 draft: false
+status: "complete"
 category: "Productivity Tool"
 problem: "Researchers and practitioners struggle to track the growing ArXiv literature and identify papers relevant to a specific interest."
 approach: "MARS collects candidate papers from ArXiv, uses coordinated LLM agents to review and filter them, and serves the recommendations through a FastAPI service."

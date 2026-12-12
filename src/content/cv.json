@@ -27,11 +27,6 @@
   ],
   "extracurricular": [
     {
-      "role": "Co-founder & President",
-      "activity": "Ligia - UFPE's Academic League of Artificial Intelligence",
-      "description": "Non-profit initiative promoting AI knowledge among students through workshops, hackathons, and collaborative research."
-    },
-    {
       "role": "Co-organizer",
       "activity": "II Advanced Summer School of Responsible AutoML",
       "description": "Event by CIn (UFPE) and Engineering Faculty of the University of Porto"

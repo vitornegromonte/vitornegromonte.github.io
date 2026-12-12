@@ -7,6 +7,7 @@ date: 2026-08-01
 tags: ['Python', 'FastAPI', 'React', 'PostgreSQL', 'Redis']
 featured: true
 draft: false
+status: "active"
 category: "Developer Tool"
 url: "https://github.com/vitornegromonte/CeetLode"
 repo: "https://github.com/vitornegromonte/CeetLode"

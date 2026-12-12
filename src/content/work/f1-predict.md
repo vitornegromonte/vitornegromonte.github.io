@@ -7,6 +7,7 @@ date: 2026-08-01
 tags: ['Python', 'ML', 'ONNX', 'CLI']
 featured: true
 draft: false
+status: "active"
 category: "Tabular"
 problem: "Formula 1 lap times depend on changing track, weather, driver, and car conditions. A reliable pipeline needs real historical inputs, leakage-safe features, reproducible evaluation, and a simple local inference path."
 approach: "F1Predict ingests OpenF1 and Open-Meteo data into versioned Parquet datasets, builds reproducible features, compares regression models with cross-validation, exports the selected model to ONNX, and exposes the full workflow through one Typer CLI."

@@ -9,6 +9,7 @@ url: "https://github.com/vitornegromonte/breast_cancer-classification"
 repo: "https://github.com/vitornegromonte/breast_cancer-classification"
 featured: false
 draft: false
+status: "archived"
 category: "Computer Vision"
 abstract: "Performed a comparative study of multiple CNN architectures for early breast cancer detection using mammography images."
 ---
