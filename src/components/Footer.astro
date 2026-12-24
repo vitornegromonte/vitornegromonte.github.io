@@ -1,5 +1,8 @@
 ---
 import { SITE } from '@/site.config';
+import Icon from '@/components/ui/Icon.astro';
+import BrandIcon from '@/components/ui/BrandIcon.astro';
+import { brandFor } from '@/components/ui/icons';
 
 const year = new Date().getFullYear();
 ---
@@ -13,15 +16,19 @@ const year = new Date().getFullYear();
     </p>
 
     <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Contact and social links">
-      <a href={`mailto:${SITE.email}`} class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink">
-        Email
+      <a href={`mailto:${SITE.email}`} class="link-draw inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
+        <Icon name="mail" class="h-4 w-4" />Email
       </a>
       {
-        SITE.social.map((link) => (
-          <a href={link.href} class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink" rel="me">
-            {link.label}
-          </a>
-        ))
+        SITE.social.map((link) => {
+          const brand = brandFor(link.label);
+          return (
+            <a href={link.href} class="link-draw inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink" rel="me">
+              {brand && <BrandIcon name={brand} class="h-3.5 w-3.5" />}
+              {link.label}
+            </a>
+          );
+        })
       }
       <a href="/cv.pdf" download class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink">
         Curriculum

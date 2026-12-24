@@ -101,4 +101,11 @@ const byYear = years.map((year) => ({
 
   select?.addEventListener('change', apply);
   search?.addEventListener('input', apply);
+
+  // A tag chip elsewhere links here as /projects?q=Python: prefill the search with it.
+  const initial = new URLSearchParams(location.search).get('q');
+  if (initial && search) {
+    search.value = initial;
+    apply();
+  }
 </script>

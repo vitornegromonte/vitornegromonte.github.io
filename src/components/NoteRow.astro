@@ -1,4 +1,6 @@
 ---
+import Tag from '@/components/Tag.astro';
+
 interface Props {
   title: string;
   topic: string;
@@ -8,9 +10,13 @@ interface Props {
   basePath?: string;
   summary?: string;
   date?: string;
+  // Shelf (reading series) or category, shown as a chip when the caller passes one.
+  shelf?: string;
+  category?: string;
 }
 
-const { title, topic, lang, slug, minutes, basePath = '/notes', summary, date } = Astro.props;
+const { title, topic, lang, slug, minutes, basePath = '/notes', summary, date, shelf, category } = Astro.props;
+const chip = shelf ?? category;
 ---
 
 <a
@@ -27,8 +33,9 @@ const { title, topic, lang, slug, minutes, basePath = '/notes', summary, date } 
       <span class="text-ink-soft mt-1 block text-sm leading-relaxed line-clamp-2">{summary}</span>
     )}
     {/* Keyword line stays visible (smaller) so topics remain scannable/searchable. */}
-    <span class="text-ink-muted mt-1 block text-xs">
-      {date ? `${date} · ` : ''}{topic} · {lang}{typeof minutes === 'number' ? ` · ${minutes} min` : ''}
+    <span class="text-ink-muted mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      {chip && <Tag label={chip} />}
+      <span>{date ? `${date} · ` : ''}{topic} · {lang}{typeof minutes === 'number' ? ` · ${minutes} min` : ''}</span>
     </span>
   </span>
 

@@ -3,9 +3,11 @@ interface Props {
   href?: string;
   variant?: 'solid' | 'ghost';
   class?: string;
+  // Ask the browser to save the file instead of opening it (for links to a PDF).
+  download?: boolean;
 }
 
-const { href, variant = 'solid', class: className } = Astro.props;
+const { href, variant = 'solid', class: className, download } = Astro.props;
 
 const base =
   'inline-flex min-h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-press ease-smooth motion-safe:active:scale-[0.98]';
@@ -18,6 +20,6 @@ const classes = [base, variants[variant], className].filter(Boolean).join(' ');
 const Tag = href ? 'a' : 'button';
 ---
 
-<Tag class={classes} href={href}>
+<Tag class={classes} href={href} download={href ? download : undefined}>
   <slot />
 </Tag>

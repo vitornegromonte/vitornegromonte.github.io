@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Icon from '@/components/ui/Icon.astro';
 
 interface Props {
   entry: CollectionEntry<'publications'>;
@@ -7,7 +8,7 @@ interface Props {
 }
 
 const { entry, showYear = true } = Astro.props;
-const { title, year, venue, venueDetails, codeUrl, citeUrl, summary } = entry.data;
+const { title, year, venue, venueDetails, codeUrl, citeUrl, pdfUrl, summary } = entry.data;
 const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '');
 ---
 
@@ -29,12 +30,21 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
   </span>
 
   <span class="flex items-center gap-4">
-    <span class="flex gap-3 text-sm">
+    <span class="flex gap-4 text-sm">
+      {pdfUrl && (
+        <a href={pdfUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
+          <Icon name="download" class="h-4 w-4" />PDF
+        </a>
+      )}
       {codeUrl && codeUrl.toString() !== '#' && (
-        <a href={codeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center hover:text-signal-ink">Code</a>
+        <a href={codeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
+          <Icon name="code" class="h-4 w-4" />Code
+        </a>
       )}
       {citeUrl && (
-        <a href={citeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center hover:text-signal-ink">Cite</a>
+        <a href={citeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
+          <Icon name="quote" class="h-4 w-4" />Cite
+        </a>
       )}
     </span>
   </span>

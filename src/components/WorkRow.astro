@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import Tag from '@/components/Tag.astro';
 
 interface Props {
   entry: CollectionEntry<'work'>;
@@ -61,9 +62,11 @@ const searchText = [title, summary, ...tags].join(' ').toLowerCase();
     <p class="text-ink-soft mt-1.5 text-sm leading-relaxed line-clamp-2">{summary}</p>
     {
       tags.length > 0 && (
-        <ul class="text-ink-muted mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        <ul class="relative z-10 mt-3 flex flex-wrap gap-1.5" aria-label="Stack">
           {tags.map((tag) => (
-            <li>{tag}</li>
+            <li>
+              <Tag label={tag} href={`/projects?q=${encodeURIComponent(tag)}`} />
+            </li>
           ))}
         </ul>
       )

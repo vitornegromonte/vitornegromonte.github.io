@@ -1,4 +1,5 @@
-// Shared CV data, rendered on both /about (inline) and /cv (dedicated page).
+// Shared CV data, rendered inline on /about. The downloadable version is the
+// static public/cv.pdf, which does not update when this data changes.
 // Source of truth is src/content/cv.json (editable in the local admin
 // panel); this module preserves the existing named imports.
 import cvData from '../content/cv.json';

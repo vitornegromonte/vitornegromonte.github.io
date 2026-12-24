@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/Button.astro';
 import SectionHeading from '@/components/SectionHeading.astro';
+import SocialLinks from '@/components/SocialLinks.astro';
+import Tag from '@/components/Tag.astro';
 import { SITE } from '@/site.config';
 import { experience, education, teaching, awards, extracurricular, skills } from '@/utils/cv.mjs';
 
@@ -13,6 +15,9 @@ const about = aboutEntries[0];
 if (!about) throw new Error('Missing src/content/about/index.md');
 const { Content } = await render(about);
 const { role, interests, tools } = about.data;
+
+// The "Now" line is dated with the day the site was built, so it never claims to be fresher than the site.
+const updated = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date());
 ---
 
 <BaseLayout title="About" description={`A bit about ${SITE.name} and how they work.`}>
@@ -25,8 +30,13 @@ const { role, interests, tools } = about.data;
       <Content />
     </div>
 
-    <div class="mt-10">
-      <h2 class="text-ink mb-2 text-base font-semibold">Now</h2>
+    <SocialLinks class="mt-4" />
+
+    <div class="border-line mt-10 rounded-lg border p-5">
+      <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 class="text-ink text-base font-semibold">Now</h2>
+        <p class="text-ink-muted text-xs">Updated {updated}</p>
+      </div>
       <p class="text-ink-soft text-sm leading-relaxed">
         Machine Learning Engineer at Sinapse, president of Ligia UFPE, and drafting an open
         deep learning handbook in the <a href="/notes" class="link-draw text-signal-ink">Field Notes</a>.
@@ -34,16 +44,20 @@ const { role, interests, tools } = about.data;
     </div>
 
     <div class="mt-10">
-      <h2 class="text-ink mb-2 text-base font-semibold">Research interests</h2>
-      <p class="text-ink-soft text-sm leading-relaxed">{interests.join(', ')}</p>
+      <h2 class="text-ink mb-3 text-base font-semibold">Research interests</h2>
+      <ul class="flex flex-wrap gap-1.5">
+        {interests.map((interest) => <li><Tag label={interest} /></li>)}
+      </ul>
     </div>
 
-    <div class="mt-10 flex flex-wrap gap-3">
-      <Button href="/cv">Full CV →</Button>
-      <Button href={`mailto:${SITE.email}`} variant="ghost">Get in touch</Button>
+    <div class="mt-8">
+      <h2 class="text-ink mb-3 text-base font-semibold">Tools</h2>
+      <ul class="flex flex-wrap gap-1.5">
+        {tools.map((tool) => <li><Tag label={tool} href={`/projects?q=${encodeURIComponent(tool)}`} /></li>)}
+      </ul>
     </div>
 
-    <h2 class="font-display text-ink mt-20 max-w-xl text-3xl leading-[1.08] text-balance sm:text-4xl">
+    <h2 id="curriculum-vitae" class="font-display text-ink mt-20 max-w-xl scroll-mt-24 text-3xl leading-[1.08] text-balance sm:text-4xl">
       Curriculum Vitae
     </h2>
 
@@ -149,6 +163,10 @@ const { role, interests, tools } = about.data;
           </div>
         ))}
       </div>
+    </div>
+
+    <div class="mt-14">
+      <Button href="/cv.pdf" download>Download CV (PDF) →</Button>
     </div>
   </section>
 </BaseLayout>
