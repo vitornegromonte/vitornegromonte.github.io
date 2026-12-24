@@ -454,3 +454,34 @@ header details[open]::details-content {
     background-image: none;
   }
 }
+
+/* Radius of the circular dither reveal on the home photo (see DitherPhoto.tsx). Registered as
+   a length so the browser can animate it; the reveal spreads from where the cursor enters. */
+@property --reveal-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Scroll reveal for the home page sections below the hero (class "reveal"): each eases in as it
+   enters the viewport. CSS only, and only where scroll-driven animation exists and motion is
+   allowed, so the content is always visible without it. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}

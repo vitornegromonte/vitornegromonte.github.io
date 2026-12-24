@@ -1,0 +1,20 @@
+---
+// Stack tags and shelf names. Deliberately quiet: a faint flat tone, small muted text, no border.
+// With `href` it is a link; `/projects?q=Python` opens the list already filtered by that tag.
+interface Props {
+  label: string;
+  href?: string;
+  class?: string;
+}
+
+const { label, href, class: className } = Astro.props;
+const base = 'bg-surface text-ink-muted inline-flex items-center rounded-md px-2 py-0.5 text-xs leading-5 whitespace-nowrap';
+const Tag = href ? 'a' : 'span';
+---
+
+<Tag
+  href={href}
+  class:list={[base, href && 'transition-colors duration-press hover:text-signal-ink', className]}
+>
+  {label}
+</Tag>

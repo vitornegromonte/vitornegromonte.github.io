@@ -2,6 +2,7 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
+import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -19,7 +20,14 @@ const SITE_URL = 'https://vitornegromonte.github.io';
 export default defineConfig({
   site: SITE_URL,
 
-  integrations: [sitemap()],
+  // react() powers the Magic UI islands (dither photo and buttons, scroll progress).
+  // Pages without an island ship no React.
+  integrations: [sitemap(), react()],
+
+  // The CV lives on /about (and as /cv.pdf); the old /cv page now forwards there.
+  redirects: {
+    '/cv': '/about#curriculum-vitae',
+  },
 
   markdown: {
     processor: unified({
@@ -35,6 +43,13 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Dev only: React and motion are CommonJS/ESM mixes that Vite must pre-bundle for the
+    // browser. Without this, the dev server serves react-dom/client as raw CommonJS and the
+    // islands (dither photo, highlighter, scroll progress) fail to start with
+    // "does not provide an export named 'createRoot'". Production builds are unaffected.
+    optimizeDeps: {
+      include: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client', 'motion/react'],
+    },
   },
 
   // Three families (DM Serif Display / Lora / JetBrains Mono), self-hosted
