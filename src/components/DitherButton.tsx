@@ -14,6 +14,8 @@ const FEATHER = 36; // soft edge of the spreading circle, in CSS px
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 const IN_MS = 750;
 const OUT_MS = 550;
+// After a finger lifts, the dither stays this long (a tap on a link navigates right away).
+const TOUCH_HOLD_MS = 450;
 
 const MASK = `radial-gradient(circle at var(--reveal-x) var(--reveal-y), #000 calc(var(--reveal-r) - ${FEATHER}px), transparent var(--reveal-r))`;
 
@@ -56,13 +58,16 @@ export default function DitherButton({ href, variant = 'solid', mirror = false, 
   const box = useRef<HTMLAnchorElement>(null);
   const layer = useRef<HTMLSpanElement>(null);
   const closed = useRef(true);
+  const closeTimer = useRef<number>(0);
 
   useEffect(() => {
     setWebgl(Boolean(document.createElement('canvas').getContext('webgl2')));
+    return () => window.clearTimeout(closeTimer.current);
   }, []);
 
   const enter = (event: React.PointerEvent) => {
-    if (event.pointerType === 'touch' || !box.current || !layer.current) return;
+    if (!box.current || !layer.current) return;
+    window.clearTimeout(closeTimer.current); // a new press cancels a pending close
     const el = layer.current;
     const rect = box.current.getBoundingClientRect();
     if (closed.current) {
@@ -79,7 +84,16 @@ export default function DitherButton({ href, variant = 'solid', mirror = false, 
     el.style.opacity = '1';
   };
 
-  const leave = () => {
+  // Mouse: close as soon as the pointer leaves. Touch: stay a moment after the finger lifts.
+  const leave = (event: React.PointerEvent) => {
+    if (event.pointerType === 'touch') {
+      closeTimer.current = window.setTimeout(close, TOUCH_HOLD_MS);
+    } else {
+      close();
+    }
+  };
+
+  const close = () => {
     const el = layer.current;
     if (!el) return;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
