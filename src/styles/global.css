@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './dither-ramps.css';
 @plugin '@tailwindcss/typography';
 
 /* Single light theme only — no dark variant in this template. */
@@ -258,7 +259,7 @@
   font-weight: 400;
   background: var(--surface);
   padding: 0.18em 0.38em;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--ink);
 }
 
@@ -272,7 +273,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   margin: 0 auto;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 1rem;
   overflow-x: auto;
   margin: 1.5rem 0;
@@ -287,7 +288,7 @@
 .note-page :where(pre.astro-code) {
   border: 1px solid var(--line);
   margin: 0 auto;
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 1rem;
   overflow-x: auto;
   margin: 1.5rem 0;
@@ -318,7 +319,7 @@ a.fig-ref {
   align-self: center;
   height: auto;
   display: block;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   margin: 0 auto;
 }
@@ -342,7 +343,7 @@ a.fig-ref {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 .prose figcaption,
 .note-page figcaption,
@@ -483,5 +484,37 @@ header details[open]::details-content {
       animation-timeline: view();
       animation-range: entry 0% entry 30%;
     }
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Dither echoes: the same 2px dots as the photo and the buttons, used as quiet static
+   details. Dots are drawn with repeating gradients and revealed with clip-path (never
+   scaleX, which would stretch them).
+   --------------------------------------------------------------------- */
+
+/* The scroll and reading progress lines: 2px dots that appear as you read. */
+.dotted-progress {
+  height: 2px;
+  background-image: linear-gradient(90deg, var(--signal-ink) 2px, transparent 2px);
+  background-size: 4px 100%;
+}
+
+/* The line under a row that draws in on hover, as a row of dots (the rows set `relative`). */
+.dot-rule::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background-image: linear-gradient(90deg, var(--signal) 2px, transparent 2px);
+  background-size: 4px 100%;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+  transition: clip-path var(--transition-duration-move) var(--ease-smooth);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .dot-rule:hover::after {
+    clip-path: inset(0 0 0 0);
   }
 }

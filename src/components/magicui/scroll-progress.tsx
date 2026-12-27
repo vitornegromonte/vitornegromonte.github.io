@@ -1,8 +1,9 @@
-// Flat version of the Magic UI Scroll Progress: a 1px solid hairline in the accent colour,
-// matching the reading-progress line on note pages (the registry default is a gradient).
+// Dotted version of the Magic UI Scroll Progress: a 2px line of dots in the accent colour,
+// matching the reading-progress line on note pages (the registry default is a gradient). It is
+// revealed with clip-path, not scaleX, so the dots keep their size as the line grows.
 "use client"
 
-import { motion, useScroll, type MotionProps } from "motion/react"
+import { motion, useScroll, useTransform, type MotionProps } from "motion/react"
 
 import { cn } from "@/lib/utils"
 
@@ -20,16 +21,17 @@ export function ScrollProgress({
   ...props
 }: ScrollProgressProps) {
   const { scrollYProgress } = useScroll()
+  const clipPath = useTransform(scrollYProgress, (v) => `inset(0 ${(1 - v) * 100}% 0 0)`)
 
   return (
     <motion.div
       ref={ref}
       className={cn(
-        "pointer-events-none fixed inset-x-0 top-0 z-50 h-px origin-left bg-[var(--signal-ink)]",
+        "dotted-progress pointer-events-none fixed inset-x-0 top-0 z-50",
         className
       )}
       style={{
-        scaleX: scrollYProgress,
+        clipPath,
       }}
       {...props}
     />

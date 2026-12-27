@@ -147,7 +147,7 @@ const edges = series.flatMap((note) =>
           type="search"
           placeholder="Search notes"
           autocomplete="off"
-          class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
+          class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-xs border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
         />
       </div>
       <div class="relative">
@@ -155,7 +155,7 @@ const edges = series.flatMap((note) =>
         <select
           id="note-language"
           data-note-language
-          class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-lg border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
+          class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-xs border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
         >
           <option value="all">All languages</option>
           {languages.map((language) => (
@@ -424,7 +424,7 @@ const edges = series.flatMap((note) =>
     color: var(--ink-muted);
     background: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: 2px;
     cursor: pointer;
     transition: color 0.3s ease;
   }
@@ -660,7 +660,7 @@ const edges = series.flatMap((note) =>
     background: var(--paper);
     border: 1px solid var(--line);
     border-left: 3px solid var(--tone);
-    border-radius: 8px;
+    border-radius: 2px;
     color: var(--ink);
     text-decoration: none;
     transition:

@@ -33,14 +33,14 @@ const byYear = years.map((year) => ({
         type="search"
         placeholder="Search by name, summary, or tag"
         autocomplete="off"
-        class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-lg border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
+        class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-xs border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
       />
       </div>
       <div class="relative">
           <select
             id="project-category"
             data-project-category
-            class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-lg border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
+            class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-xs border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
           >
             <option value="all">All categories</option>
             {categories.map((category) => (

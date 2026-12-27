@@ -21,7 +21,7 @@ const MASK = `radial-gradient(circle at var(--reveal-x) var(--reveal-y), #000 ca
 
 // Same shape as the normal Button (see Button.astro). Rest = the normal look.
 const BASE =
-  'relative isolate inline-flex min-h-11 items-center gap-2 overflow-hidden rounded-lg px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-press ease-smooth motion-safe:active:scale-[0.98]';
+  'relative isolate inline-flex min-h-11 items-center gap-2 overflow-hidden rounded-xs px-5 text-sm font-medium transition-[color,background-color,border-color,scale] duration-press ease-smooth motion-safe:active:scale-[0.98]';
 // With the dither running, hover no longer swaps the background: the dots do that job.
 const DITHER_LOOK = {
   solid: 'bg-signal-ink text-paper',

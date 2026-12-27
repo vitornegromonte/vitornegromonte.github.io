@@ -294,9 +294,23 @@ const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickne
   }
   /* One colour, like a colour edition of a pocket notebook: the whole cover is the group's tone. */
   .cover-head {
+    position: relative;
     flex: 0 0 34%;
     padding: 0.9rem 1rem 0 1.25rem;
     color: var(--ink);
+  }
+  /* A strip of ink dots along the foot of the head, thick at the spine and thinning outward:
+     the dither as a printed detail (flat dots, no gradient). */
+  .cover-head::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 16px;
+    background-image: var(--dither-ramp-cover);
+    background-size: 100% 16px;
+    background-repeat: no-repeat;
+    pointer-events: none;
   }
   .cover-group {
     position: relative;

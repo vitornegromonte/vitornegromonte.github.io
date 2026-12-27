@@ -1,5 +1,6 @@
 ---
-// Stack tags and shelf names. Deliberately quiet: a faint flat tone, small muted text, no border.
+// Stack tags and shelf names. Deliberately quiet: a faint flat tone, small muted mono text (the
+// pixel-grid feel of the dither), no border.
 // With `href` it is a link; `/projects?q=Python` opens the list already filtered by that tag.
 interface Props {
   label: string;
@@ -8,7 +9,7 @@ interface Props {
 }
 
 const { label, href, class: className } = Astro.props;
-const base = 'bg-surface text-ink-muted inline-flex items-center rounded-md px-2 py-0.5 text-xs leading-5 whitespace-nowrap';
+const base = 'bg-surface text-ink-muted inline-flex items-center rounded-xs px-2 py-0.5 font-mono text-[0.6875rem] leading-5 whitespace-nowrap';
 const Tag = href ? 'a' : 'span';
 ---
 
