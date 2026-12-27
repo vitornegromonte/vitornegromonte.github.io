@@ -27,8 +27,8 @@ const fullTitle = pageTitle.includes(SITE.name)
   : `${pageTitle} · ${SITE.name}`;
 const description = pageDescription || SITE.description;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-// Single static OG image for every page in this template.
-const socialImage = new URL(image || '/og-image.jpg', Astro.site);
+// Share image: one per section (public/og/*.png, drawn by scripts/og-images.mjs); the default is the home card.
+const socialImage = new URL(image || '/og/default.png', Astro.site);
 ---
 
 {/* Global Metadata */}

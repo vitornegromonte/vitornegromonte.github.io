@@ -18,6 +18,7 @@ export const LINE = {
   code: ['M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14'],
   quote: ['M9.5 7.5C7 8 5.5 10 5.5 12.5V17h5v-4.5H8c0-1.4.8-2.4 2.2-2.9zM18.5 7.5C16 8 14.5 10 14.5 12.5V17h5v-4.5H17c0-1.4.8-2.4 2.2-2.9z'],
   download: ['M12 4.5v10M7.5 10.5l4.5 4.5 4.5-4.5M5 19.5h14'],
+  copy: ['M9 9h10v10.5H9z', 'M5.5 15V4.5h10'],
 } as const;
 
 export type LineName = keyof typeof LINE;

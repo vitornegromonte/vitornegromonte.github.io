@@ -3,7 +3,7 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Button from '@/components/Button.astro';
 import LeanJaxBanner from '@/components/LeanJaxBanner.astro';
-import { ScrollProgress } from '@/components/magicui/scroll-progress';
+import ScrollProgress from '@/components/ScrollProgress.astro';
 import Tag from '@/components/Tag.astro';
 
 export async function getStaticPaths() {
@@ -38,8 +38,8 @@ const repoUrl = repo?.toString();
 const repoDuplicate = Boolean(projectUrl && repoUrl && projectUrl === repoUrl);
 ---
 
-<BaseLayout title={title} description={summary} type="creative-work" tags={tags}>
-  <ScrollProgress client:idle aria-hidden="true" />
+<BaseLayout title={title} description={summary} image="/og/projects.png" type="creative-work" tags={tags}>
+  <ScrollProgress />
   <article class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
     <a href="/projects" class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink">
       ← Index of projects

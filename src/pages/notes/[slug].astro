@@ -358,3 +358,35 @@ const shelfAnchor = shelf ? `shelf-${shelf.toLowerCase().replace(/\s+/g, '-')}` 
     pre.appendChild(button);
   }
 </script>
+
+<script>
+  // Wide tables and display equations scroll sideways, so keyboard users must be able to focus them
+  // to scroll. Only the ones that actually overflow get a tab stop (re-checked when the width changes).
+  const scrollers = Array.from(document.querySelectorAll<HTMLElement>('.note-page table, .note-page .katex-display'));
+  let pending = 0;
+  const markScrollable = () => {
+    pending = 0;
+    // Read every size first, then write: alternating the two forces a full layout per element,
+    // which is slow on a note with hundreds of equations.
+    const overflows = scrollers.map((el) => el.scrollWidth > el.clientWidth + 1);
+    scrollers.forEach((el, i) => {
+      if (overflows[i]) el.setAttribute('tabindex', '0');
+      else el.removeAttribute('tabindex');
+    });
+  };
+  const schedule = () => {
+    if (!pending) pending = requestAnimationFrame(markScrollable);
+  };
+  schedule();
+  new ResizeObserver(schedule).observe(document.body);
+
+  // A table whose top-left header cell is empty (a row-label corner) gets a hidden name for screen readers.
+  for (const cell of document.querySelectorAll<HTMLElement>('.note-page thead th')) {
+    if (!cell.textContent?.trim()) {
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = 'Row label';
+      cell.append(label);
+    }
+  }
+</script>

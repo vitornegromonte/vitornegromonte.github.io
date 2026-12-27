@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { entry, showYear = true } = Astro.props;
-const { title, year, venue, venueDetails, codeUrl, citeUrl, pdfUrl, summary } = entry.data;
+const { title, year, venue, venueDetails, codeUrl, citeUrl, pdfUrl, bibtex, summary } = entry.data;
 const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '');
 ---
 
@@ -41,6 +41,11 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
           <Icon name="code" class="h-4 w-4" />Code
         </a>
       )}
+      {bibtex && (
+        <button type="button" data-copy={bibtex.trim()} class="link-draw text-ink-soft inline-flex min-h-11 cursor-pointer items-center gap-1.5 hover:text-signal-ink">
+          <Icon name="copy" class="h-4 w-4" /><span data-copy-label aria-live="polite">BibTeX</span>
+        </button>
+      )}
       {citeUrl && (
         <a href={citeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
           <Icon name="quote" class="h-4 w-4" />Cite
@@ -49,3 +54,21 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
     </span>
   </span>
 </div>
+
+<script>
+  // "BibTeX" buttons copy their entry to the clipboard and say so for a moment.
+  document.addEventListener('click', async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-copy]');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy ?? '');
+    } catch {
+      return; // clipboard blocked: leave the label alone rather than claim it worked
+    }
+    const label = button.querySelector('[data-copy-label]');
+    if (!label) return;
+    const original = label.textContent;
+    label.textContent = 'Copied';
+    setTimeout(() => (label.textContent = original), 1600);
+  });
+</script>

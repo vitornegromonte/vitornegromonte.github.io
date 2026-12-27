@@ -42,6 +42,8 @@ const publications = defineCollection({
     // Blank until the link is known; a blank value renders no Cite link.
     citeUrl: z.union([z.url(), z.literal('')]).optional(),
     codeUrl: z.url().optional(),
+    // Optional BibTeX entry (a block scalar in the frontmatter); adds a "BibTeX" copy button.
+    bibtex: z.string().optional(),
     summary: z.string().optional(),
   }),
 });

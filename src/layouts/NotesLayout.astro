@@ -14,7 +14,7 @@ interface Props {
   lang?: 'EN' | 'PT';
 }
 
-const { title, description = SITE.description, image = '/og-image.jpg', lang = 'EN' } = Astro.props;
+const { title, description = SITE.description, image = '/og/notes.png', lang = 'EN' } = Astro.props;
 const htmlLang = lang.toUpperCase() === 'PT' ? 'pt' : 'en';
 const ogLocale = lang.toUpperCase() === 'PT' ? 'pt_BR' : 'en_US';
 ---

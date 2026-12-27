@@ -518,3 +518,54 @@ header details[open]::details-content {
     clip-path: inset(0 0 0 0);
   }
 }
+
+/* Large display text painted with dither dots (the 404): solid at the left edge, sparse at the right. */
+.dither-text {
+  background-image: var(--dither-ramp-fill);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------------------------------------------------------------------
+   Print: the page as a plain document. No site chrome, no interactive pieces,
+   black on white, links readable. (The notes add their own print rules.)
+   --------------------------------------------------------------------- */
+@media print {
+  @page {
+    margin: 18mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  header,
+  footer,
+  astro-island,
+  astro-dev-toolbar,
+  .dotted-progress,
+  [aria-label='Contact and social links'] {
+    display: none !important;
+  }
+  .reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  main {
+    padding-top: 0 !important;
+  }
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

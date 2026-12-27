@@ -1,0 +1,33 @@
+---
+// A 2px line of dots across the top that fills as the page is read (the same look as the reading
+// progress on the notes). Plain JavaScript: an earlier version used a React component built on
+// `motion`, which cost 120 KB of script for this one line.
+---
+
+<div
+  data-scroll-progress
+  class="dotted-progress pointer-events-none fixed inset-x-0 top-0 z-50"
+  style="clip-path: inset(0 100% 0 0)"
+  aria-hidden="true"
+>
+</div>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-scroll-progress]');
+  if (bar) {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
+      bar.style.clipPath = `inset(0 ${(1 - ratio) * 100}% 0 0)`;
+    };
+    // One update per frame, however fast the scroll events arrive.
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+  }
+</script>

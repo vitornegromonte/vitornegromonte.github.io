@@ -43,12 +43,12 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
-    // Dev only: React and motion are CommonJS/ESM mixes that Vite must pre-bundle for the
+    // Dev only: React is a CommonJS package that Vite must pre-bundle for the
     // browser. Without this, the dev server serves react-dom/client as raw CommonJS and the
-    // islands (dither photo, highlighter, scroll progress) fail to start with
+    // islands (dither photo and buttons) fail to start with
     // "does not provide an export named 'createRoot'". Production builds are unaffected.
     optimizeDeps: {
-      include: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client', 'motion/react'],
+      include: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client'],
     },
   },
 

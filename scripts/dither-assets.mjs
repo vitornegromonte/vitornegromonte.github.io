@@ -19,6 +19,7 @@ const dotAt = (x, y, level) => BAYER[y % 4][x % 4] < level;
 // The SVG has no fixed width, so as a CSS background it fills the box at 1:1 pixels.
 function rampSvg({ color, opacity, rows, levels }) {
   const tile = 4 * CELL;
+  const h = rows === 'full' ? '100%' : rows * CELL;
   const patterns = levels
     .map((level, i) => {
       const dots = [];
@@ -27,13 +28,16 @@ function rampSvg({ color, opacity, rows, levels }) {
     })
     .join('');
   const bands = levels
-    .map((_, i) => `<rect x="${((i * 100) / levels.length).toFixed(3)}%" width="${(100 / levels.length + 0.01).toFixed(3)}%" height="${rows * CELL}" fill="url(#p${i})"/>`)
+    .map((_, i) => `<rect x="${((i * 100) / levels.length).toFixed(3)}%" width="${(100 / levels.length + 0.01).toFixed(3)}%" height="${h}" fill="url(#p${i})"/>`)
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${rows * CELL}" shape-rendering="crispEdges"><defs>${patterns}</defs>${bands}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${h}" shape-rendering="crispEdges"><defs>${patterns}</defs>${bands}</svg>`;
 }
 const dataUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
 const cover = rampSvg({ color: '#141413', opacity: 0.2, rows: 8, levels: [11, 9, 7, 5, 3, 2] });
+// Fills any box (used to paint large display text, such as the 404): solid blue at the left edge,
+// thinning to sparse dots at the right.
+const fill = rampSvg({ color: '#4c6570', opacity: 1, rows: 'full', levels: [16, 13, 11, 9, 7, 6, 5, 4, 3, 2] });
 
 writeFileSync(
   'src/styles/dither-ramps.css',
@@ -41,6 +45,8 @@ writeFileSync(
 :root {
   /* Strip on a Library cover: 16px of ink dots at low opacity, so it works on any group tone. */
   --dither-ramp-cover: ${dataUrl(cover)};
+  /* Fills a box of any size, for large display text: solid at the left edge, sparse at the right. */
+  --dither-ramp-fill: ${dataUrl(fill)};
 }
 `,
 );

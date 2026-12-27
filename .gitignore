@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Windows download marker files (left next to files copied in from Windows)
+*:Zone.Identifier
