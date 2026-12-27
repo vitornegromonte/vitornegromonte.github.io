@@ -3,7 +3,7 @@ title: "Panopticon: Discord Community Analytics"
 keyword: "panopticon"
 summary: "Self-hosted Discord analytics for one server: activity and collaboration dashboards built from collected messages, plus an optional small-model rubric evaluation used as assistive evidence."
 role: "Software Engineer — Data Analytics"
-date: 2026-12-19
+date: 2026-12-13
 tags: ['Python', 'Discord API', 'Small Language Models', 'Data Analytics']
 url: "https://github.com/vitornegromonte/panopticon"
 repo: "https://github.com/vitornegromonte/panopticon"

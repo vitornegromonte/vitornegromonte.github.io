@@ -3,8 +3,8 @@ title: "LLM Inference Benchmarking Suite"
 keyword: "models-eval"
 summary: "A sweep harness for LLM inference: runs each combination of model, quantization, KV cache, and prefix cache in its own subprocess and checkpoints every cell to Parquet."
 role: "ML Systems Engineer — Inference Benchmarking"
-date: 2026-12-19
-tags: ['Python', 'Hugging Face Transformers', 'vLLM', 'OpenAI-compatible APIs']
+date: 2026-06-17
+tags: ['Python', 'Rust', 'Hugging Face Transformers', 'vLLM', 'OpenAI-compatible APIs']
 url: "https://github.com/vitornegromonte/models-eval"
 repo: "https://github.com/vitornegromonte/models-eval"
 featured: false

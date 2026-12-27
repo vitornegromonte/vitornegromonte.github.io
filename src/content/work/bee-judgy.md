@@ -3,7 +3,7 @@ title: "bee-judgy: LLM-as-a-Judge Pipeline"
 keyword: "bee-judgy"
 summary: "A config-driven LLM-as-a-judge pipeline for selection: deterministic eligibility gates, parallel rubric scoring, content-addressed caching, and reports built to be audited."
 role: "Software Engineer — Evaluation Tools"
-date: 2026-12-19
+date: 2026-12-14
 tags: ['Python', 'LangGraph', 'LLMs', 'Ontologies', 'SQLite', 'pytest']
 url: "https://github.com/vitornegromonte/bee-judgy"
 repo: "https://github.com/vitornegromonte/bee-judgy"

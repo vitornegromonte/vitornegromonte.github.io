@@ -3,7 +3,7 @@ title: "Pretty Duck: Domain-Aware LLM Quantization"
 keyword: "pretty_duck"
 summary: "Domain-aware low-bit quantization meets mechanistic interpretability: patching finds the circuits a domain relies on, then simulated quantization tests whether protecting them helps, and often shows it does not."
 role: "ML Researcher — Interpretability"
-date: 2026-12-19
+date: 2026-10-14
 tags: ['Python', 'LLM Quantization', 'Mechanistic Interpretability']
 url: "https://github.com/vitornegromonte/pretty_duck"
 repo: "https://github.com/vitornegromonte/pretty_duck"
