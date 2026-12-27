@@ -569,3 +569,168 @@ header details[open]::details-content {
     break-after: avoid;
   }
 }
+
+/* ---------------------------------------------------------------------
+   Language drawer (header). It lives inside the bar but is positioned outside it, so it never moves
+   anything. Hidden at rest; hovering or focusing the bar slides it out. Both languages stay in the
+   page (hidden by opacity and visibility only), so the keyboard and screen readers can reach them.
+   --------------------------------------------------------------------- */
+[data-nav-bar] {
+  position: relative;
+}
+.lang-drawer {
+  display: none;
+}
+@media (min-width: 640px) {
+  .lang-drawer {
+    position: absolute;
+    /* Medium screens: below the right end of the bar. */
+    top: calc(100% + 0.4rem);
+    right: 0;
+    display: inline-flex;
+    height: 2.5rem;
+    align-items: center;
+    gap: 0.1rem;
+    padding-inline: 0;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--paper);
+    color: var(--ink-muted);
+    font-family: var(--ff-mono), ui-monospace, monospace;
+    font-size: 0.75rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition:
+      opacity 200ms var(--ease-smooth) 150ms,
+      transform 240ms var(--ease-smooth) 150ms,
+      visibility 0s linear 400ms;
+  }
+  /* Invisible margin around the drawer, so the pointer can cross the gap from the bar. */
+  .lang-drawer::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+  [data-nav-bar]:hover .lang-drawer,
+  [data-nav-bar]:focus-within .lang-drawer {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+}
+@media (min-width: 1100px) {
+  /* Wide screens: out of the bar's right edge, into the page margin. */
+  .lang-drawer {
+    top: 50%;
+    right: auto;
+    left: calc(100% + 0.5rem);
+    transform: translate(-12px, -50%);
+  }
+  [data-nav-bar]:hover .lang-drawer,
+  [data-nav-bar]:focus-within .lang-drawer {
+    transform: translate(0, -50%);
+  }
+}
+/* Touch screens wide enough to show the full menu have no hover and no hamburger: keep it out. */
+@media (min-width: 640px) and (hover: none) {
+  .lang-drawer {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+}
+@media (min-width: 1100px) and (hover: none) {
+  .lang-drawer {
+    transform: translate(0, -50%);
+  }
+}
+.lang-current {
+  display: inline-flex;
+  height: 100%;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.6rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.lang-chevron {
+  transition: transform 200ms var(--ease-smooth);
+}
+.lang-drawer:hover .lang-chevron,
+.lang-drawer:focus-within .lang-chevron,
+.lang-drawer[data-open] .lang-chevron {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+.lang-flag {
+  display: block;
+  width: 22px;
+  height: 15px;
+  flex: none;
+  border-radius: 2px;
+  outline: 1px solid rgb(0 0 0 / 0.18);
+  outline-offset: -1px;
+}
+/* The options drop below the drawer on hover, keyboard focus or tap. Both stay in the page, only hidden. */
+.lang-list {
+  position: absolute;
+  top: 100%;
+  right: -1px;
+  z-index: 60;
+  margin: 0;
+  min-width: 9.5rem;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition:
+    opacity 180ms var(--ease-smooth) 100ms,
+    transform 180ms var(--ease-smooth) 100ms,
+    visibility 0s linear 280ms;
+}
+.lang-drawer:hover .lang-list,
+.lang-drawer:focus-within .lang-list,
+.lang-drawer[data-open] .lang-list {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.lang-opt {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding-inline: 0.6rem;
+  border-radius: 2px;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.lang-opt[aria-current='true'] {
+  color: var(--signal-ink);
+}
+a.lang-opt:hover,
+a.lang-opt:focus-visible {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-drawer,
+  .lang-list,
+  .lang-chevron,
+  .lang-opt {
+    transition: none;
+  }
+}

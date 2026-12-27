@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Tag from '@/components/Tag.astro';
+import { getLocale, localePath, useT } from '@/i18n/ui';
 
 interface Props {
   entry: CollectionEntry<'work'>;
@@ -11,7 +12,9 @@ const { entry, showYear = true } = Astro.props;
 const { title, summary, date, category, featured, tags, repo, status } = entry.data;
 
 const year = date.getUTCFullYear();
-const statusLabel = { active: 'Active', archived: 'Archived', complete: 'Complete' } as const;
+const locale = getLocale(Astro.url);
+const t = useT(locale);
+const statusLabel = { active: t('work.active'), archived: t('work.archived'), complete: t('work.complete') } as const;
 const searchText = [title, summary, ...tags].join(' ').toLowerCase();
 ---
 
@@ -22,7 +25,7 @@ const searchText = [title, summary, ...tags].join(' ').toLowerCase();
 >
   <div class="min-w-0">
     <p class="text-ink-muted flex flex-wrap items-center gap-x-2 text-sm">
-      <span>{featured ? 'Featured · ' : ''}{showYear ? `${year}${category ? ' · ' : ''}` : ''}{category ?? ''}</span>
+      <span>{featured ? `${t('home.featured')} · ` : ''}{showYear ? `${year}${category ? ' · ' : ''}` : ''}{category ?? ''}</span>
       {
         status && (
           <span class="inline-flex items-center gap-1.5">
@@ -62,10 +65,10 @@ const searchText = [title, summary, ...tags].join(' ').toLowerCase();
     <p class="text-ink-soft mt-1.5 text-sm leading-relaxed line-clamp-2">{summary}</p>
     {
       tags.length > 0 && (
-        <ul class="relative z-10 mt-3 flex flex-wrap gap-1.5" aria-label="Stack">
+        <ul class="relative z-10 mt-3 flex flex-wrap gap-1.5" aria-label={t('work.stack')}>
           {tags.map((tag) => (
             <li>
-              <Tag label={tag} href={`/projects?q=${encodeURIComponent(tag)}`} />
+              <Tag label={tag} href={`${localePath(locale, '/projects')}?q=${encodeURIComponent(tag)}`} />
             </li>
           ))}
         </ul>
@@ -84,8 +87,8 @@ const searchText = [title, summary, ...tags].join(' ').toLowerCase();
       repo && (
         <a
           href={repo}
-          aria-label="View code"
-          title="View code"
+          aria-label={t('work.code')}
+          title={t('work.code')}
           class="text-ink-soft hover:text-signal-ink relative z-10 transition-colors"
         >
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">

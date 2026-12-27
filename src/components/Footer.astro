@@ -3,6 +3,9 @@ import { SITE } from '@/site.config';
 import Icon from '@/components/ui/Icon.astro';
 import BrandIcon from '@/components/ui/BrandIcon.astro';
 import { brandFor } from '@/components/ui/icons';
+import { getLocale, useT } from '@/i18n/ui';
+
+const t = useT(getLocale(Astro.url));
 
 const year = new Date().getFullYear();
 ---
@@ -12,12 +15,12 @@ const year = new Date().getFullYear();
     class="text-ink-soft mx-auto flex max-w-3xl flex-col gap-4 px-6 py-10 text-sm sm:flex-row sm:items-start sm:justify-between"
   >
     <p>
-      © {year} {SITE.name}.<br />Built with Astro.
+      © {year} {SITE.name}.<br />{t('footer.built')}
     </p>
 
-    <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Contact and social links">
+    <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label={t('contact.label')}>
       <a href={`mailto:${SITE.email}`} class="link-draw inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
-        <Icon name="mail" class="h-4 w-4" />Email
+        <Icon name="mail" class="h-4 w-4" />{t('email')}
       </a>
       {
         SITE.social.map((link) => {
@@ -31,9 +34,9 @@ const year = new Date().getFullYear();
         })
       }
       <a href="/cv.pdf" download class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink">
-        Curriculum
+        {t('footer.cv')}
       </a>
-      <a href="#top" class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink"> Top ↑ </a>
+      <a href="#top" class="link-draw inline-flex min-h-11 items-center hover:text-signal-ink"> {t('footer.top')} </a>
     </nav>
   </div>
 </footer>

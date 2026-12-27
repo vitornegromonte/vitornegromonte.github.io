@@ -1,8 +1,11 @@
-// Shared CV data, rendered inline on /about. The downloadable version is the
+// Shared CV data, rendered inline on /about and /pt/about. The downloadable version is the
 // static public/cv.pdf, which does not update when this data changes.
-// Source of truth is src/content/cv.json (editable in the local admin
-// panel); this module preserves the existing named imports.
+// Source of truth: src/content/cv.json (English) and src/content/cv.pt.json (Portuguese).
 import cvData from '../content/cv.json';
+import cvPt from '../content/cv.pt.json';
+
+// getCv('pt') returns the Portuguese CV; anything else returns the English one.
+export const getCv = (locale) => (locale === 'pt' ? cvPt : cvData);
 
 export const experience = cvData.experience;
 export const education = cvData.education;

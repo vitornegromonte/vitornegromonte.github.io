@@ -22,7 +22,11 @@ export default defineConfig({
 
   // react() powers the Magic UI islands (dither photo and buttons, scroll progress).
   // Pages without an island ship no React.
-  integrations: [sitemap(), react()],
+  integrations: [
+    // /pt/… are the Portuguese twins of the main pages; the sitemap links each pair (hreflang).
+    sitemap({ i18n: { defaultLocale: 'en', locales: { en: 'en', pt: 'pt-BR' } } }),
+    react(),
+  ],
 
   // The CV lives on /about (and as /cv.pdf); the old /cv page now forwards there.
   redirects: {

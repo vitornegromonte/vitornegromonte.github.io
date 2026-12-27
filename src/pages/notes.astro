@@ -4,6 +4,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import NoteRow from '@/components/NoteRow.astro';
 import Library, { type LibraryBook } from '@/components/Library.astro';
 import { sortNotes, shelfOf, isSeries, toneOf, UNSHELVED_TONE, CATEGORY_TONES } from '@/lib/sort-notes';
+import { getLocale, useT, type UiKey } from '@/i18n/ui';
+
+const t = useT(getLocale(Astro.url));
 
 // Notes come back in reading order (shelf, then position within the shelf).
 const notes = sortNotes(await getCollection('notes', ({ data }) => !data.draft));
@@ -19,7 +22,7 @@ const groups = shelves.map((shelf) => ({
 }));
 const languages = [...new Set(notes.map((note) => note.data.lang.toUpperCase()))].sort();
 const languageName = (language: string) =>
-  ({ EN: 'English', PT: 'Português' })[language] ?? language;
+  language === 'EN' || language === 'PT' ? t(`lang.name.${language}` as UiKey) : language;
 function minutesOf(body: string | undefined): number {
   const words = (body ?? '').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
@@ -39,7 +42,7 @@ for (const note of byDate) {
 }
 const timelineYears = [...yearMap].map(([year, items]) => ({ year, items }));
 const dateLabel = (note: CollectionEntry<'notes'>) =>
-  note.data.updated?.toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }) ?? '';
+  note.data.updated?.toLocaleDateString(getLocale(Astro.url) === 'pt' ? 'pt-BR' : 'en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }) ?? '';
 
 // Library: each shelf is a row; standalone notes are grouped by category
 // ("Loose notes" for those without one). Spines are thicker for longer notes.
@@ -130,35 +133,35 @@ const edges = series.flatMap((note) =>
 
 <BaseLayout
   image="/og/notes.png"
-  title="Field Notes"
-  description="Machine learning study notes by Vitor Negromonte."
+  title={t('notes.title')}
+  description={t('notes.description')}
 >
   <section class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
-    <h1 class="font-display text-ink text-4xl leading-[1.08] font-normal text-balance sm:text-5xl">Field Notes</h1>
+    <h1 class="font-display text-ink text-4xl leading-[1.08] font-normal text-balance sm:text-5xl">{t('notes.title')}</h1>
     <p class="text-ink-soft mb-8 max-w-xl text-base leading-relaxed">
-      Study notes from the desk — deep learning, in Portuguese and English. Each shelf is a path: read them from top to bottom.
+      {t('notes.intro')}
     </p>
 
     <div class="mb-8 flex flex-wrap items-center gap-3">
       <div class="relative min-w-[12rem] flex-1">
-        <label for="note-search" class="sr-only">Search notes</label>
+        <label for="note-search" class="sr-only">{t('notes.search.label')}</label>
         <input
           id="note-search"
           data-note-search
           type="search"
-          placeholder="Search notes"
+          placeholder={t('notes.search.placeholder')}
           autocomplete="off"
           class="border-line text-ink bg-surface placeholder:text-ink-muted hover:border-signal focus:border-signal-ink h-11 w-full rounded-xs border px-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
         />
       </div>
       <div class="relative">
-        <label for="note-language" class="sr-only">Filter by language</label>
+        <label for="note-language" class="sr-only">{t('notes.lang.label')}</label>
         <select
           id="note-language"
           data-note-language
           class="border-line text-ink bg-surface hover:border-signal focus:border-signal-ink h-11 w-[11.5rem] cursor-pointer appearance-none rounded-xs border py-0 pr-10 pl-3.5 text-sm outline-none transition-[border-color,background-color] focus:ring-2 focus:ring-signal-ink/15"
         >
-          <option value="all">All languages</option>
+          <option value="all">{t('notes.lang.all')}</option>
           {languages.map((language) => (
             <option value={language}>{languageName(language)}</option>
           ))}
@@ -176,24 +179,26 @@ const edges = series.flatMap((note) =>
 
     {/* Two levels: the Journal (every note by date) or Shelves, and under Shelves the List, Map or Network. */}
     <div class="mb-8">
-      <div role="group" aria-label="Browse" class="tabs">
-        <button type="button" class="tab" data-main-btn="timeline" aria-pressed="true">Journal</button>
-        <button type="button" class="tab" data-main-btn="shelves" aria-pressed="false">Shelves</button>
+      <div role="group" aria-label={t('notes.browse')} class="tabs">
+        <button type="button" class="tab" data-main-btn="timeline" aria-pressed="true">{t('notes.journal')}</button>
+        <button type="button" class="tab" data-main-btn="shelves" aria-pressed="false">{t('notes.shelves')}</button>
       </div>
       <div data-sub-bar hidden class="mt-4 flex items-center justify-between gap-4">
-        <div role="group" aria-label="Shelf view" class="tabs tabs--sub">
-          <button type="button" class="tab" data-view-btn="list" aria-pressed="true">List</button>
-          <button type="button" class="tab" data-view-btn="library" aria-pressed="false">Library</button>
-          <button type="button" class="tab" data-view-btn="map" aria-pressed="false">Map</button>
-          <button type="button" class="tab" data-view-btn="network" aria-pressed="false">Network</button>
+        <div role="group" aria-label={t('notes.shelfview')} class="tabs tabs--sub">
+          <button type="button" class="tab" data-view-btn="list" aria-pressed="true">{t('notes.list')}</button>
+          <button type="button" class="tab" data-view-btn="library" aria-pressed="false">{t('notes.library')}</button>
+          <button type="button" class="tab" data-view-btn="map" aria-pressed="false">{t('notes.map')}</button>
+          <button type="button" class="tab" data-view-btn="network" aria-pressed="false">{t('notes.network')}</button>
         </div>
         {/* One fixed control for Map and Network: it stays in place when the panel widens. */}
         <button
           type="button"
           class="wide-btn"
           data-expand
-          aria-label="Wider view"
-          title="Wider view"
+          aria-label={t('notes.wider')}
+          title={t('notes.wider')}
+          data-label-wide={t('notes.wider')}
+          data-label-narrow={t('notes.narrower')}
           aria-pressed="false"
           hidden
         >
@@ -229,7 +234,7 @@ const edges = series.flatMap((note) =>
         </section>
       ))}
       {standalone.length > 0 && (
-        <section data-shelf-group aria-label="Standalone notes" class="mt-12 first:mt-0">
+        <section data-shelf-group aria-label={t('notes.standalone')} class="mt-12 first:mt-0">
           {standalone.map((note) => (
             <NoteRow
               title={note.data.title}
@@ -263,7 +268,7 @@ const edges = series.flatMap((note) =>
           >
             <div class="border-line flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3">
               <h2 id={`${group.id}-map`} class="font-display text-ink text-2xl font-normal">{group.shelf}</h2>
-              <p class="text-ink-muted text-sm">{group.notes.length} {group.notes.length === 1 ? 'note' : 'notes'} · {total} min</p>
+              <p class="text-ink-muted text-sm">{group.notes.length} {group.notes.length === 1 ? t('notes.one') : t('notes.many')} · {total} min</p>
             </div>
             <ol class="metro-stations">
               {group.notes.map((note, i) => (
@@ -287,14 +292,14 @@ const edges = series.flatMap((note) =>
         );
       })}
       {standalone.length > 0 && (
-        <p class="text-ink-muted text-sm">Standalone notes, outside any series, are in the List view.</p>
+        <p class="text-ink-muted text-sm">{t('notes.standalonehint')}</p>
       )}
     </div>
 
     {/* Network view: notes are nodes, edges point from a note to what it builds on.
         Hover or focus a node to light up its chain of prerequisites. */}
     <div data-view-panel="network" hidden>
-      <p class="text-ink-muted mb-4 text-sm sm:hidden">Scroll sideways to see every shelf.</p>
+      <p class="text-ink-muted mb-4 text-sm sm:hidden">{t('notes.scroll')}</p>
       <div class="net-wrap" data-network>
         {/* Columns sit at --step apart. Wide view widens --step, not the cards. */}
         <div class="net-canvas" style={`width: calc(${Math.max(groups.length - 1, 0)} * var(--step) + ${NODE_W}px); height: ${netHeight}px;`}>
@@ -355,7 +360,7 @@ const edges = series.flatMap((note) =>
     </div>
 
     <p data-empty hidden class="text-ink-soft mt-8 text-sm leading-relaxed">
-      No notes match these filters.
+      {t('notes.nomatch')}
     </p>
   </section>
 </BaseLayout>
@@ -737,8 +742,9 @@ const edges = series.flatMap((note) =>
     const wide = canWiden && (panel?.classList.contains('is-wide') ?? false);
     wideBtn.hidden = !canWiden;
     wideBtn.setAttribute('aria-pressed', String(wide));
-    wideBtn.setAttribute('aria-label', wide ? 'Narrower view' : 'Wider view');
-    wideBtn.title = wide ? 'Narrower view' : 'Wider view';
+    const label = (wide ? wideBtn.dataset.labelNarrow : wideBtn.dataset.labelWide) ?? 'Wider view';
+    wideBtn.setAttribute('aria-label', label);
+    wideBtn.title = label;
     const iconWide = wideBtn.querySelector<SVGElement>('[data-icon-wide]');
     const iconNarrow = wideBtn.querySelector<SVGElement>('[data-icon-narrow]');
     if (iconWide) iconWide.style.display = wide ? 'none' : '';

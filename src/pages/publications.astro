@@ -2,6 +2,9 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PublicationRow from '@/components/PublicationRow.astro';
+import { getLocale, useT } from '@/i18n/ui';
+
+const t = useT(getLocale(Astro.url));
 const publications = (await getCollection('publications')).sort((a, b) =>
   b.data.year.localeCompare(a.data.year),
 );
@@ -16,13 +19,13 @@ const pubsByYear = pubYears.map((year) => ({
 
 <BaseLayout
   image="/og/publications.png"
-  title="Publications"
-  description="Selected peer-reviewed publications and pre-prints by Vitor Negromonte."
+  title={t('pubs.title')}
+  description={t('pubs.description')}
 >
   <section class="mx-auto max-w-3xl px-6 pt-16 pb-24 sm:pt-24">
-    <h1 class="font-display text-ink text-4xl leading-[1.08] font-normal text-balance sm:text-5xl">Publications</h1>
+    <h1 class="font-display text-ink text-4xl leading-[1.08] font-normal text-balance sm:text-5xl">{t('pubs.title')}</h1>
     <p class="text-ink-soft mb-8 max-w-xl text-base leading-relaxed">
-      Peer-reviewed work and pre-prints. Full text where allowed.
+      {t('pubs.intro')}
     </p>
     <div>
       {pubsByYear.map(({ year, items }) => (

@@ -3,22 +3,24 @@ import { SITE } from '@/site.config';
 import BrandIcon from '@/components/ui/BrandIcon.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { brandFor } from '@/components/ui/icons';
+import { getLocale, useT } from '@/i18n/ui';
 
 interface Props {
   class?: string;
 }
 
 const { class: className } = Astro.props;
+const t = useT(getLocale(Astro.url));
 // Quiet by design: the logo and the name in muted text, no box. min-h-11 keeps a 44px touch target.
 const link =
   'text-ink-muted hover:text-signal-ink inline-flex min-h-11 items-center gap-1.5 text-sm transition-colors';
 ---
 
-<ul class:list={['flex flex-wrap items-center gap-x-5', className]} aria-label="Contact and social links">
+<ul class:list={['flex flex-wrap items-center gap-x-5', className]} aria-label={t('contact.label')}>
   <li>
     <a href={`mailto:${SITE.email}`} class={link}>
       <Icon name="mail" class="h-4 w-4" />
-      Email
+      {t('email')}
     </a>
   </li>
   {

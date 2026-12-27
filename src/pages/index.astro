@@ -13,6 +13,10 @@ import SectionHeading from '@/components/SectionHeading.astro';
 import NoteRow from '@/components/NoteRow.astro';
 import { sortNotes } from '@/lib/sort-notes';
 import { SITE } from '@/site.config';
+import { getLocale, localePath, useT } from '@/i18n/ui';
+
+const locale = getLocale(Astro.url);
+const t = useT(locale);
 
 const allWork = (await getCollection('work', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
@@ -48,16 +52,16 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
           Vitor Negromonte
         </h1>
         <p class="text-ink-soft mt-6 max-w-xl text-xl leading-relaxed">
-          {SITE.description}
+          {t('site.description')}
         </p>
 
-        <p class="text-ink-muted mt-4 text-sm">{SITE.status}</p>
+        <p class="text-ink-muted mt-4 text-sm">{t('site.status')}</p>
 
         <SocialLinks class="mt-2" />
 
         <div class="mt-8 flex flex-wrap items-center gap-3">
-          <DitherButton client:load href="/projects" variant="ghost" mirror>Browse the projects →</DitherButton>
-          <DitherButton client:load href="/notes" variant="ghost">Read the field notes</DitherButton>
+          <DitherButton client:load href={localePath(locale, '/projects')} variant="ghost" mirror>{t('home.browse')}</DitherButton>
+          <DitherButton client:load href={localePath(locale, '/notes')} variant="ghost">{t('home.readnotes')}</DitherButton>
         </div>
       </div>
       {/* Swap src/assets/photo.jpg for your photo (same file name or update the
@@ -71,12 +75,12 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
   </section>
 
   <section id="work" class="reveal mx-auto max-w-3xl px-6 pb-20">
-    <SectionHeading eyebrow="Selected work" />
+    <SectionHeading eyebrow={t('home.selected')} />
     {leadWork && (
       <a href={`/${leadWork.id}`} class="group mb-4 flex flex-col transition-colors">
         <span class="min-w-0">
           <span class="text-ink-muted block text-sm">
-            {leadWork.data.featured ? 'Featured · ' : ''}{leadYear}{leadWork.data.category ? ` · ${leadWork.data.category}` : ''}
+            {leadWork.data.featured ? `${t('home.featured')} · ` : ''}{leadYear}{leadWork.data.category ? ` · ${leadWork.data.category}` : ''}
           </span>
           <span class="font-display text-ink group-hover:text-signal-ink mt-2 block text-2xl leading-tight text-balance transition-colors">
             {leadWork.data.title}
@@ -88,7 +92,7 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
             </span>
           )}
           <span class="link-draw text-signal-ink mt-3 inline-block text-sm">
-            Open project →
+            {t('home.open')}
           </span>
         </span>
       </a>
@@ -100,31 +104,31 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
         hero buttons and the Notes section, so it is not repeated here. */}
     <div class="mt-6">
       <a
-        href="/projects"
+        href={localePath(locale, '/projects')}
         class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
-        View all projects →
+        {t('home.allprojects')}
       </a>
     </div>
   </section>
 
   <section id="publications" class="reveal mx-auto max-w-3xl px-6 pb-20">
-    <SectionHeading eyebrow="Publications" />
+    <SectionHeading eyebrow={t('home.publications')} />
     <div>
       {topPublications.map((entry) => <PublicationRow entry={entry} />)}
     </div>
     <div class="mt-6">
       <a
-        href="/publications"
+        href={localePath(locale, '/publications')}
         class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
-        All publications →
+        {t('home.allpubs')}
       </a>
     </div>
   </section>
 
   <section id="notes" class="reveal mx-auto max-w-3xl px-6 pb-20">
-    <SectionHeading eyebrow="Notes" />
+    <SectionHeading eyebrow={t('home.notes')} />
     <div>
       {topNotes.map((note) => (
         <NoteRow {...note.data} slug={note.id} minutes={minutesOf(note.body)} />
@@ -132,28 +136,24 @@ const leadYear = leadWork?.data.date.getUTCFullYear();
     </div>
     <div class="mt-6">
       <a
-        href="/notes"
+        href={localePath(locale, '/notes')}
         class="link-draw text-ink-soft inline-flex min-h-11 items-center text-sm hover:text-signal-ink"
       >
-        All notes →
+        {t('home.allnotes')}
       </a>
     </div>
   </section>
 
   <section id="about" class="reveal mx-auto max-w-3xl px-6 pb-20">
-    <SectionHeading eyebrow="About" />
-    <p class="text-ink-soft leading-relaxed">
-      I'm a Machine Learning Engineer at Sinapse, building an intelligence platform for law
-      enforcement, and President of Ligia UFPE, where I lead around 40 researchers. My work sits
-      at the intersection of latent reasoning, efficient AI, and mechanistic interpretability.
-    </p>
-    <a href="/about" class="link-draw text-signal-ink mt-4 inline-flex min-h-11 items-center text-sm">
-      More about me →
+    <SectionHeading eyebrow={t('home.about')} />
+    <p class="text-ink-soft leading-relaxed">{t('home.aboutText')}</p>
+    <a href={localePath(locale, '/about')} class="link-draw text-signal-ink mt-4 inline-flex min-h-11 items-center text-sm">
+      {t('home.more')}
     </a>
   </section>
 
   <section id="contact" class="reveal mx-auto max-w-3xl px-6 pb-24">
-    <SectionHeading eyebrow="Get in Touch" />
+    <SectionHeading eyebrow={t('home.contact')} />
     <a
       href={`mailto:${SITE.email}`}
       class="link-draw text-signal-ink inline-flex min-h-11 items-center"

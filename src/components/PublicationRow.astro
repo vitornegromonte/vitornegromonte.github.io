@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import Icon from '@/components/ui/Icon.astro';
+import { getLocale, useT } from '@/i18n/ui';
 
 interface Props {
   entry: CollectionEntry<'publications'>;
@@ -9,6 +10,7 @@ interface Props {
 
 const { entry, showYear = true } = Astro.props;
 const { title, year, venue, venueDetails, codeUrl, citeUrl, pdfUrl, bibtex, summary } = entry.data;
+const t = useT(getLocale(Astro.url));
 const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '');
 ---
 
@@ -24,7 +26,7 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
     <span class="font-display text-ink block text-lg leading-snug text-pretty transition-colors">{title}</span>
     <span class="text-ink-soft mt-1 block text-sm leading-relaxed">
       {venue}{venueDetails && ` — ${venueDetails}`}
-      {isAward && <span class="text-ink-muted"> · Award</span>}
+      {isAward && <span class="text-ink-muted"> · {t('pub.award')}</span>}
     </span>
     {summary && <span class="text-ink-soft mt-1 block text-sm leading-relaxed">{summary}</span>}
   </span>
@@ -33,22 +35,22 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
     <span class="flex gap-4 text-sm">
       {pdfUrl && (
         <a href={pdfUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
-          <Icon name="download" class="h-4 w-4" />PDF
+          <Icon name="download" class="h-4 w-4" />{t('pub.pdf')}
         </a>
       )}
       {codeUrl && codeUrl.toString() !== '#' && (
         <a href={codeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
-          <Icon name="code" class="h-4 w-4" />Code
+          <Icon name="code" class="h-4 w-4" />{t('pub.code')}
         </a>
       )}
       {bibtex && (
-        <button type="button" data-copy={bibtex.trim()} class="link-draw text-ink-soft inline-flex min-h-11 cursor-pointer items-center gap-1.5 hover:text-signal-ink">
-          <Icon name="copy" class="h-4 w-4" /><span data-copy-label aria-live="polite">BibTeX</span>
+        <button type="button" data-copy={bibtex.trim()} data-copied={t('pub.copied')} class="link-draw text-ink-soft inline-flex min-h-11 cursor-pointer items-center gap-1.5 hover:text-signal-ink">
+          <Icon name="copy" class="h-4 w-4" /><span data-copy-label aria-live="polite">{t('pub.bibtex')}</span>
         </button>
       )}
       {citeUrl && (
         <a href={citeUrl.toString()} class="link-draw text-ink-soft inline-flex min-h-11 items-center gap-1.5 hover:text-signal-ink">
-          <Icon name="quote" class="h-4 w-4" />Cite
+          <Icon name="quote" class="h-4 w-4" />{t('pub.cite')}
         </a>
       )}
     </span>
@@ -68,7 +70,7 @@ const isAward = /award|best|honorable|prize|distinction/i.test(venueDetails ?? '
     const label = button.querySelector('[data-copy-label]');
     if (!label) return;
     const original = label.textContent;
-    label.textContent = 'Copied';
+    label.textContent = button.dataset.copied ?? 'Copied';
     setTimeout(() => (label.textContent = original), 1600);
   });
 </script>

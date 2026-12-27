@@ -1,0 +1,51 @@
+{
+  "experience": [
+    { "period": "Dez 2025 - Atual", "role": "Engenheiro de Machine Learning", "institution": "Sinapse — Facepe/Polícia Civil de Pernambuco" },
+    { "period": "Dez 2025 - Atual", "role": "Pesquisador de Graduação", "institution": "Centro de Informática, Universidade Federal de Pernambuco" },
+    { "period": "Mar 2024 - Atual", "role": "Presidente e Cofundador", "institution": "Ligia - Liga Acadêmica de Inteligência Artificial da UFPE" },
+    { "period": "Ago 2023 - Mai 2024", "role": "Assistente de Pesquisa de Graduação", "institution": "Instituto Nacional de Ciência e Tecnologia em Engenharia de Software (INES)" }
+  ],
+  "education": [
+    { "period": "Ago 2022 - Previsto 2028", "degree": "Bacharelado em Sistemas de Informação", "institution": "Universidade Federal de Pernambuco" }
+  ],
+  "teaching": [
+    {
+      "course": "Introdução ao Aprendizado Profundo",
+      "institution": "UFPE",
+      "roles": [
+        { "period": "2025 - 2026", "role": "Monitor-chefe" },
+        { "period": "2024 - 2025", "role": "Monitor" }
+      ]
+    },
+    {
+      "course": "Criatividade Computacional",
+      "institution": "UFPE",
+      "roles": [{ "period": "2024 - 2025", "role": "Monitor" }]
+    }
+  ],
+  "awards": [
+    { "year": "2025", "title": "Cohere Labs Catalyst Grants Program", "venue": "Cohere Labs" }
+  ],
+  "extracurricular": [
+    {
+      "role": "Coorganizador",
+      "activity": "II Advanced Summer School of Responsible AutoML",
+      "description": "Evento do CIn (UFPE) e da Faculdade de Engenharia da Universidade do Porto"
+    },
+    {
+      "role": "Voluntário",
+      "activity": "Vibe Hack (1ª edição)",
+      "description": "1º hackathon de Recife focado em tecnologia de vibe coding."
+    }
+  ],
+  "skills": [
+    ["Linguagens de Programação", "Python, C++, C, SQL, R, Bash"],
+    ["Aprendizado de Máquina", "PyTorch, TensorFlow, Keras, Scikit-learn, PyTorch Lightning, OpenCV, JAX, vLLM"],
+    ["MLOps", "MLFlow, Weights & Biases, GitHub Actions"],
+    ["Ciência de Dados", "NumPy, Pandas"],
+    ["Visualização de Dados", "Matplotlib, Seaborn, Power BI, Plotly"],
+    ["Backend e Dados", "FastAPI, PostgreSQL, Redis, Celery"],
+    ["Infraestrutura", "Docker, Git, Linux, MinIO"],
+    ["Idiomas", "Português (Nativo), Inglês (C1)"]
+  ]
+}

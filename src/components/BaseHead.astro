@@ -1,6 +1,7 @@
 ---
 import { Font } from 'astro:assets';
 import { SITE } from '@/site.config';
+import { TRANSLATED, basePath, getLocale, localePath } from '@/i18n/ui';
 
 interface Props {
   title: string;
@@ -29,6 +30,14 @@ const description = pageDescription || SITE.description;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 // Share image: one per section (public/og/*.png, drawn by scripts/og-images.mjs); the default is the home card.
 const socialImage = new URL(image || '/og/default.png', Astro.site);
+
+// Pages that exist in both languages announce their twin (hreflang). An English page of that kind
+// also sends Portuguese-speaking visitors to its Portuguese twin, before anything is painted.
+const base = basePath(Astro.url.pathname);
+const translated = TRANSLATED.includes(base);
+const enHref = new URL(localePath('en', base), Astro.site);
+const ptHref = new URL(localePath('pt', base), Astro.site);
+const isPt = getLocale(Astro.url) === 'pt';
 ---
 
 {/* Global Metadata */}
@@ -39,6 +48,21 @@ const socialImage = new URL(image || '/og/default.png', Astro.site);
 
 {/* Canonical URL */}
 <link rel="canonical" href={canonicalURL} />
+{translated && <link rel="alternate" hreflang="en" href={enHref} />}
+{translated && <link rel="alternate" hreflang="pt-BR" href={ptHref} />}
+{translated && <link rel="alternate" hreflang="x-default" href={enHref} />}
+{
+  translated && !isPt && (
+    <script is:inline define:vars={{ ptPath: localePath('pt', base) }}>
+      try {
+        var pref = localStorage.getItem('lang');
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+        var browserPt = String(langs[0] || '').toLowerCase().indexOf('pt') === 0;
+        if (pref === 'pt' || (pref !== 'en' && browserPt)) location.replace(ptPath + location.search + location.hash);
+      } catch (e) {}
+    </script>
+  )
+}
 
 {/* Primary Meta Tags */}
 <title>{fullTitle}</title>

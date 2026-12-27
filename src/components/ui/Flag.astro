@@ -1,0 +1,27 @@
+---
+// Small flat flags drawn as SVG (emoji flags are missing on Windows). `en` is the United Kingdom, `pt` is Brazil.
+interface Props {
+  code: 'en' | 'pt';
+  class?: string;
+}
+const { code, class: className } = Astro.props;
+---
+
+{
+  code === 'pt' ? (
+    <svg class={className} viewBox="0 0 20 14" aria-hidden="true" focusable="false">
+      <rect width="20" height="14" fill="#009c3b" />
+      <path d="M10 1.6 18.2 7 10 12.4 1.8 7z" fill="#ffdf00" />
+      <circle cx="10" cy="7" r="3.1" fill="#002776" />
+      <path d="M7.1 6.3c2-.5 4.2-.2 5.9 1" stroke="#fff" stroke-width=".5" fill="none" />
+    </svg>
+  ) : (
+    <svg class={className} viewBox="0 0 60 42" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect width="60" height="42" fill="#012169" />
+      <path d="M0 0l60 42M60 0 0 42" stroke="#fff" stroke-width="8" />
+      <path d="M0 0l60 42M60 0 0 42" stroke="#c8102e" stroke-width="3" />
+      <path d="M30 0v42M0 21h60" stroke="#fff" stroke-width="14" />
+      <path d="M30 0v42M0 21h60" stroke="#c8102e" stroke-width="8" />
+    </svg>
+  )
+}

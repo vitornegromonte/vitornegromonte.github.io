@@ -32,6 +32,9 @@ const HEIGHT = 288;
 const coverOf = (height: number) => Math.round(height * 0.68);
 // A notebook has no turning cover: its "cover" is its full width, so opening it changes nothing.
 const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickness : coverOf(book.height));
+import { getLocale, useT } from '@/i18n/ui';
+
+const t = useT(getLocale(Astro.url));
 ---
 
 <div class="library" data-library data-height={HEIGHT}>
@@ -39,7 +42,7 @@ const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickne
     <div class="library-fit" data-fit>
       {/* The board the books stand on. Its top edge is the books' base, so it scales with them. */}
       <div class="library-board" data-board aria-hidden="true" style={`top: ${HEIGHT}px;`}></div>
-      <ul class="library-row" data-row aria-label="Library">
+      <ul class="library-row" data-row aria-label={t('notes.library')}>
         {books.map((book) => (
           <li
             class={book.kind === 'notebook' ? 'book notebook' : 'book'}
@@ -103,7 +106,7 @@ const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickne
     </div>
   </div>
 
-  <p class="library-hint">Click a book to take it out. Arrow keys move along the shelf.</p>
+  <p class="library-hint">{t('library.hint')}</p>
 
   <div class="book-detail" data-detail hidden>
     <p class="detail-group" data-detail-group></p>
@@ -111,7 +114,7 @@ const coverFor = (book: LibraryBook) => (book.kind === 'notebook' ? book.thickne
     <p class="detail-summary" data-detail-summary></p>
     <div class="detail-foot">
       <span class="detail-meta" data-detail-meta></span>
-      <a class="detail-link" data-detail-link href="#">Read this note →</a>
+      <a class="detail-link" data-detail-link href="#">{t('library.read')}</a>
     </div>
   </div>
 </div>

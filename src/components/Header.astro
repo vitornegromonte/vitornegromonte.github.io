@@ -1,7 +1,28 @@
 ---
 import { SITE, NAV_LINKS } from '@/site.config';
+import { basePath, getLocale, htmlLang, localePath, switchTarget, useT, type UiKey } from '@/i18n/ui';
+import Icon from '@/components/ui/Icon.astro';
+import Flag from '@/components/ui/Flag.astro';
 
-const currentPath = Astro.url.pathname;
+const locale = getLocale(Astro.url);
+const t = useT(locale);
+// Each language is named in itself, whatever the page language is.
+const LANG_NAMES = { en: 'English', pt: 'Português' } as const;
+const CODES = ['en', 'pt'] as const;
+const current = basePath(Astro.url.pathname);
+
+// The nav labels in site.json are English; the dictionary has the other language.
+const LABELS: Record<string, UiKey> = {
+  '/about': 'nav.about',
+  '/projects': 'nav.projects',
+  '/publications': 'nav.publications',
+  '/notes': 'nav.notes',
+};
+const links = NAV_LINKS.map((link) => ({
+  href: localePath(locale, link.href),
+  label: LABELS[link.href] ? t(LABELS[link.href]) : link.label,
+  active: current === link.href || current.startsWith(`${link.href}/`),
+}));
 ---
 
 <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
@@ -9,39 +30,41 @@ const currentPath = Astro.url.pathname;
     class="bg-paper mx-auto flex max-w-3xl items-center justify-between gap-4 rounded-xs border border-transparent px-3 py-2 sm:px-6"
     data-nav-bar
   >
-    <a href="/" class="font-display text-ink inline-flex min-h-10 items-center text-lg">
+    <a href={localePath(locale, '/')} class="font-display text-ink inline-flex min-h-10 items-center text-lg">
       {SITE.name}
     </a>
 
     <div class="flex items-center gap-3">
-      <nav class="hidden items-center gap-5 sm:flex" aria-label="Primary">
+      <nav class="hidden items-center gap-5 sm:flex" aria-label={t('nav.primary')}>
         {
-          NAV_LINKS.map((link) => {
-            const isActive = currentPath === link.href || currentPath.startsWith(`${link.href}/`);
-            return (
-              <a
-                href={link.href}
-                aria-current={isActive ? 'page' : undefined}
-                class:list={[
-                  'link-draw inline-flex min-h-10 items-center text-sm whitespace-nowrap',
-                  isActive ? 'text-signal-ink' : 'text-ink-soft hover:text-ink',
-                ]}
-              >
-                {link.label}
-              </a>
-            );
-          })
+          links.map((link) => (
+            <a
+              href={link.href}
+              aria-current={link.active ? 'page' : undefined}
+              class:list={[
+                'link-draw inline-flex min-h-10 items-center text-sm whitespace-nowrap',
+                link.active ? 'text-signal-ink' : 'text-ink-soft hover:text-ink',
+              ]}
+            >
+              {link.label}
+            </a>
+          ))
         }
       </nav>
 
-      <details class="group relative sm:hidden" data-mobile-menu>
+      <details
+        class="group relative sm:hidden"
+        data-mobile-menu
+        data-label-open={t('nav.menu.open')}
+        data-label-close={t('nav.menu.close')}
+      >
         <summary
           class="border-line text-ink-soft hover:text-ink flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xs border transition-colors"
-          aria-label="Open navigation menu"
+          aria-label={t('nav.menu.open')}
           aria-expanded="false"
           aria-controls="mobile-primary-nav"
         >
-          <span class="sr-only" data-menu-label>Open navigation menu</span>
+          <span class="sr-only" data-menu-label>{t('nav.menu.open')}</span>
           <svg class="h-4 w-4 group-open:hidden" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
@@ -50,27 +73,88 @@ const currentPath = Astro.url.pathname;
           </svg>
         </summary>
 
-        <nav id="mobile-primary-nav" class="border-line bg-paper absolute right-0 z-50 mt-2 min-w-[12rem] rounded-xs border p-2" aria-label="Mobile Primary">
+        <nav id="mobile-primary-nav" class="border-line bg-paper absolute right-0 z-50 mt-2 min-w-[12rem] rounded-xs border p-2" aria-label={t('nav.mobile')}>
           {
-            NAV_LINKS.map((link) => {
-              const isActive = currentPath === link.href || currentPath.startsWith(`${link.href}/`);
-              return (
-                <a
-                  href={link.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  class:list={[
-                    'flex min-h-[45px] items-center rounded-xs px-3 py-2 text-sm transition-colors',
-                    isActive ? 'text-signal-ink bg-surface' : 'text-ink-soft hover:text-ink hover:bg-surface',
-                  ]}
-                >
-                  {link.label}
-                </a>
-              );
-            })
+            links.map((link) => (
+              <a
+                href={link.href}
+                aria-current={link.active ? 'page' : undefined}
+                class:list={[
+                  'flex min-h-[45px] items-center rounded-xs px-3 py-2 text-sm transition-colors',
+                  link.active ? 'text-signal-ink bg-surface' : 'text-ink-soft hover:text-ink hover:bg-surface',
+                ]}
+              >
+                {link.label}
+              </a>
+            ))
           }
+          <div class="border-line mt-1 border-t pt-1" role="group" aria-label={t('lang.group')}>
+            {
+              CODES.map((code) =>
+                code === locale ? (
+                  <span class="text-signal-ink flex min-h-[45px] items-center gap-3 px-3 text-sm" lang={htmlLang[code]} aria-current="true">
+                    <Flag code={code} class="lang-flag" />{LANG_NAMES[code]}
+                  </span>
+                ) : (
+                  <a
+                    href={switchTarget(Astro.url.pathname, code)}
+                    lang={htmlLang[code]}
+                    hreflang={htmlLang[code]}
+                    data-lang-switch={code}
+                    class="text-ink-soft hover:text-ink hover:bg-surface flex min-h-[45px] items-center gap-3 rounded-xs px-3 text-sm transition-colors"
+                  >
+                    <Flag code={code} class="lang-flag opacity-70" />{LANG_NAMES[code]}
+                  </a>
+                ),
+              )
+            }
+          </div>
         </nav>
       </details>
 
+    </div>
+
+    {/* Language drawer: hidden at rest, so the bar looks as it always did. Hovering (or focusing) the
+        bar slides it out: to the side on wide screens, below the bar's right end on medium ones. On a
+        phone the languages live in the menu instead; on touch screens too wide for the menu it stays out. */}
+    <div class="lang-drawer" data-lang-root>
+      <button
+        type="button"
+        class="lang-current"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="lang-list"
+        aria-label={`${t('lang.group')}: ${LANG_NAMES[locale]}`}
+      >
+        <Flag code={locale} class="lang-flag" />
+        <Icon name="chevron" class="lang-chevron h-3.5 w-3.5" />
+      </button>
+      <ul id="lang-list" class="lang-list">
+        {
+          CODES.map((code) => (
+            <li>
+              {code === locale ? (
+                <span class="lang-opt" lang={htmlLang[code]} aria-current="true">
+                  <Flag code={code} class="lang-flag" />
+                  {LANG_NAMES[code]}
+                </span>
+              ) : (
+                <a
+                  class="lang-opt"
+                  href={switchTarget(Astro.url.pathname, code)}
+                  lang={htmlLang[code]}
+                  hreflang={htmlLang[code]}
+                  data-lang-switch={code}
+                  aria-label={t('lang.other.label')}
+                >
+                  <Flag code={code} class="lang-flag" />
+                  {LANG_NAMES[code]}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </div>
 </header>
@@ -79,23 +163,24 @@ const currentPath = Astro.url.pathname;
   const mobileMenu = document.querySelector<HTMLDetailsElement>('[data-mobile-menu]');
   const mobileSummary = mobileMenu?.querySelector<HTMLElement>('summary');
   const mobileLabel = mobileMenu?.querySelector<HTMLElement>('[data-menu-label]');
+  const openLabel = mobileMenu?.dataset.labelOpen ?? 'Open navigation menu';
+  const closeLabel = mobileMenu?.dataset.labelClose ?? 'Close navigation menu';
+
+  const syncLabels = (open: boolean) => {
+    if (!mobileSummary) return;
+    mobileSummary.setAttribute('aria-expanded', String(open));
+    mobileSummary.setAttribute('aria-label', open ? closeLabel : openLabel);
+    if (mobileLabel) mobileLabel.textContent = open ? closeLabel : openLabel;
+  };
 
   const setMobileMenu = (open: boolean, returnFocus = false) => {
     if (!mobileMenu || !mobileSummary) return;
     mobileMenu.open = open;
-    mobileSummary.setAttribute('aria-expanded', String(open));
-    mobileSummary.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-    if (mobileLabel) mobileLabel.textContent = open ? 'Close navigation menu' : 'Open navigation menu';
+    syncLabels(open);
     if (!open && returnFocus) mobileSummary.focus();
   };
 
-  mobileMenu?.addEventListener('toggle', () => {
-    if (!mobileSummary) return;
-    const open = mobileMenu.open;
-    mobileSummary.setAttribute('aria-expanded', String(open));
-    mobileSummary.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-    if (mobileLabel) mobileLabel.textContent = open ? 'Close navigation menu' : 'Open navigation menu';
-  });
+  mobileMenu?.addEventListener('toggle', () => syncLabels(mobileMenu.open));
 
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && mobileMenu?.open) setMobileMenu(false, true);
@@ -106,6 +191,32 @@ const currentPath = Astro.url.pathname;
       setMobileMenu(false);
     }
   });
+
+  // Language list: hover and keyboard focus open it with CSS; a tap or click toggles it (touch screens).
+  const langRoot = document.querySelector<HTMLElement>('[data-lang-root]');
+  const langButton = langRoot?.querySelector<HTMLButtonElement>('.lang-current');
+  const setLang = (open: boolean) => {
+    langRoot?.toggleAttribute('data-open', open);
+    langButton?.setAttribute('aria-expanded', String(open));
+  };
+  langButton?.addEventListener('click', () => setLang(!langRoot?.hasAttribute('data-open')));
+  addEventListener('click', (e) => {
+    if (e.target instanceof Node && !langRoot?.contains(e.target)) setLang(false);
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setLang(false);
+  });
+
+  // The language links remember the choice, so the next visit opens in that language.
+  for (const link of document.querySelectorAll<HTMLElement>('[data-lang-switch]')) {
+    link.addEventListener('click', () => {
+      try {
+        if (link.dataset.langSwitch) localStorage.setItem('lang', link.dataset.langSwitch);
+      } catch {
+        // storage blocked: the switch still works, it just is not remembered
+      }
+    });
+  }
 
   // Scroll edge effect: depth appears only once content scrolls under the header.
   const header = document.querySelector('header');
