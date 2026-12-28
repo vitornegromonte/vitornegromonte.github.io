@@ -734,3 +734,22 @@ a.lang-opt:focus-visible {
     transition: none;
   }
 }
+
+/* Footer sea: Meissen Blue dots that thicken, in swells, into a solid line at the bottom of the page.
+   As wide as the content column (48rem, minus the 1.5rem side padding). */
+.site-footer {
+  position: relative;
+}
+.site-footer::after {
+  content: '';
+  position: absolute;
+  inset: auto max(1.5rem, calc(50% - 22.5rem)) 0;
+  height: 98px;
+  background: url('./footer-sea.svg') left bottom / 720px 98px repeat-x;
+  pointer-events: none;
+}
+@media print {
+  .site-footer::after {
+    display: none;
+  }
+}

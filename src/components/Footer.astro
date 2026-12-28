@@ -10,9 +10,9 @@ const t = useT(getLocale(Astro.url));
 const year = new Date().getFullYear();
 ---
 
-<footer>
+<footer class="site-footer">
   <div
-    class="text-ink-soft mx-auto flex max-w-3xl flex-col gap-4 px-6 py-10 text-sm sm:flex-row sm:items-start sm:justify-between"
+    class="text-ink-soft mx-auto flex max-w-3xl flex-col gap-4 px-6 pt-10 pb-32 text-sm sm:flex-row sm:items-start sm:justify-between"
   >
     <p>
       © {year} {SITE.name}.<br />{t('footer.built')}
